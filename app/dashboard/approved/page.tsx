@@ -1,5 +1,6 @@
 'use client'
 import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { CheckCircle, Search, Building, Ban, Eye, Trash2, PlayCircle, ChevronDown, ChevronUp, Mail, Phone, Users, Calendar } from 'lucide-react'
 
 export default function ApprovedLabs() {
@@ -7,12 +8,15 @@ export default function ApprovedLabs() {
     const [searchTerm, setSearchTerm] = useState('')
     const [isLoading, setIsLoading] = useState(true)
     const [expandedLabId, setExpandedLabId] = useState<number | null>(null)
+    const router = useRouter()
 
     const fetchApprovedLabs = async () => {
         setIsLoading(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const response = await fetch('http://127.0.0.1:8000/api/admin/approved-users', {
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+            const response = await fetch(`${baseUrl}/api/admin/approved-users`, {
                 method: 'GET',
                 headers: {
                     'Accept': 'application/json',
@@ -22,9 +26,12 @@ export default function ApprovedLabs() {
             })
 
             if (response.status === 401) {
-                console.error("401 Error: Token is invalid or expired. Please login again.")
-                alert("Session expired. Please log out and log in again.");
+                console.error("401 Error: Token is invalid or expired. Redirecting to login.")
+                alert("Session expired. Please log in again.");
+                localStorage.removeItem('admin_token');
+                document.cookie = "admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Lax; Secure;";
                 setIsLoading(false)
+                router.push('/')
                 return
             }
 
@@ -58,7 +65,9 @@ export default function ApprovedLabs() {
         if (confirm(`Are you sure you want to ${actionText} access for ${labName}?`)) {
             try {
                 const token = localStorage.getItem('admin_token');
-                const response = await fetch(`http://127.0.0.1:8000/api/admin/suspend-user`, {
+                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+                const response = await fetch(`${baseUrl}/api/admin/suspend-user`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -85,7 +94,9 @@ export default function ApprovedLabs() {
         if (confirm(`⚠️ WARNING: Are you sure you want to permanently DELETE ${labName}?`)) {
             try {
                 const token = localStorage.getItem('admin_token');
-                const response = await fetch('http://127.0.0.1:8000/api/admin/reject-user', {
+                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+                const response = await fetch(`${baseUrl}/api/admin/reject-user`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

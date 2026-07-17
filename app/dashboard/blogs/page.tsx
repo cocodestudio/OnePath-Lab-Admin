@@ -1,11 +1,13 @@
 'use client'
 import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { FileText, Plus, Save, X, Image as ImageIcon, Loader2, Trash2 } from 'lucide-react'
 
 export default function ManageBlogs() {
     const [isCreating, setIsCreating] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [blogs, setBlogs] = useState<any[]>([])
+    const router = useRouter()
     const [formData, setFormData] = useState({
         title: '',
         category: 'AI & Tech',
@@ -18,13 +20,25 @@ export default function ManageBlogs() {
     const fetchBlogs = async () => {
         try {
             const token = localStorage.getItem('admin_token')
-            const response = await fetch('http://127.0.0.1:8000/api/admin/blogs', {
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+            const response = await fetch(`${baseUrl}/api/admin/blogs`, {
                 method: 'GET',
                 headers: {
                     'Accept': 'application/json',
                     'Authorization': `Bearer ${token}`
                 }
             })
+
+            if (response.status === 401) {
+                console.error("401 Error: Token is invalid or expired. Redirecting to login.")
+                alert("Session expired. Please log in again.");
+                localStorage.removeItem('admin_token');
+                document.cookie = "admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Lax; Secure;";
+                router.push('/')
+                return
+            }
+
             if (response.ok) {
                 const resData = await response.json()
                 setBlogs(resData.data || [])
@@ -47,7 +61,9 @@ export default function ManageBlogs() {
         setIsLoading(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const response = await fetch('http://127.0.0.1:8000/api/admin/blogs', {
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+            const response = await fetch(`${baseUrl}/api/admin/blogs`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -56,6 +72,12 @@ export default function ManageBlogs() {
                 },
                 body: JSON.stringify(formData)
             })
+
+            if (response.status === 401) {
+                alert("Session expired. Please log in again.");
+                router.push('/');
+                return;
+            }
 
             const result = await response.json()
 
@@ -86,13 +108,22 @@ export default function ManageBlogs() {
         if (!confirm('Are you absolute certain to terminate this record?')) return
         try {
             const token = localStorage.getItem('admin_token')
-            const response = await fetch(`http://127.0.0.1:8000/api/admin/blogs/${id}`, {
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+            const response = await fetch(`${baseUrl}/api/admin/blogs/${id}`, {
                 method: 'DELETE',
                 headers: {
                     'Accept': 'application/json',
                     'Authorization': `Bearer ${token}`
                 }
             })
+
+            if (response.status === 401) {
+                alert("Session expired. Please log in again.");
+                router.push('/');
+                return;
+            }
+
             if (response.ok) {
                 fetchBlogs()
             } else {

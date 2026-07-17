@@ -1,5 +1,6 @@
 'use client'
 import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Clock, CheckCircle2, XCircle, Search, Building, Eye, ChevronUp, Mail, Phone, Users, Calendar } from 'lucide-react'
 
 export default function PendingApprovals() {
@@ -7,12 +8,15 @@ export default function PendingApprovals() {
     const [searchTerm, setSearchTerm] = useState('')
     const [isLoading, setIsLoading] = useState(true)
     const [expandedLabId, setExpandedLabId] = useState<number | null>(null)
+    const router = useRouter()
 
     const fetchPendingLabs = async () => {
         setIsLoading(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const response = await fetch('http://127.0.0.1:8000/api/admin/pending-users', {
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+            const response = await fetch(`${baseUrl}/api/admin/pending-users`, {
                 method: 'GET',
                 headers: {
                     'Accept': 'application/json',
@@ -20,10 +24,14 @@ export default function PendingApprovals() {
                     'Authorization': `Bearer ${token}`
                 }
             })
-            
+
             if (response.status === 401) {
-                console.error("401 Error: Token is invalid or expired. Please login again.")
+                console.error("401 Error: Token is invalid or expired. Redirecting to login.")
+                alert("Session expired. Please log in again.");
+                localStorage.removeItem('admin_token');
+                document.cookie = "admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Lax; Secure;";
                 setIsLoading(false)
+                router.push('/')
                 return
             }
 
@@ -50,15 +58,23 @@ export default function PendingApprovals() {
         if (confirm(`Are you sure you want to APPROVE ${labName}?`)) {
             try {
                 const token = localStorage.getItem('admin_token')
-                const response = await fetch('http://127.0.0.1:8000/api/admin/approve-user', {
+                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+                const response = await fetch(`${baseUrl}/api/admin/approve-user`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
-                        'Authorization': `Bearer ${token}` 
+                        'Authorization': `Bearer ${token}`
                     },
                     body: JSON.stringify({ id })
                 })
+
+                if (response.status === 401) {
+                    alert("Session expired. Please log in again.");
+                    router.push('/');
+                    return;
+                }
 
                 if (response.ok) {
                     setLabs(labs.filter(lab => lab.id !== id))
@@ -77,7 +93,9 @@ export default function PendingApprovals() {
         if (confirm(`Are you sure you want to REJECT and DELETE ${labName}? This action cannot be undone.`)) {
             try {
                 const token = localStorage.getItem('admin_token')
-                const response = await fetch('http://127.0.0.1:8000/api/admin/reject-user', {
+                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+                const response = await fetch(`${baseUrl}/api/admin/reject-user`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -86,6 +104,12 @@ export default function PendingApprovals() {
                     },
                     body: JSON.stringify({ id })
                 })
+
+                if (response.status === 401) {
+                    alert("Session expired. Please log in again.");
+                    router.push('/');
+                    return;
+                }
 
                 if (response.ok) {
                     setLabs(labs.filter(lab => lab.id !== id))

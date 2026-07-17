@@ -20,8 +20,9 @@ export default function AdminLogin() {
     setError('')
 
     try {
-      // Direct hit to Laravel - No CSRF cookie mess needed now
-      const response = await fetch('http://127.0.0.1:8000/api/admin/login', {
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com';
+
+      const response = await fetch(`${baseUrl}/api/admin/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -35,25 +36,18 @@ export default function AdminLogin() {
 
       const data = await response.json()
 
-      // Perfect Condition Mapping according to your Laravel Controller
       if (response.ok && data.status === 'success') {
-        // 1. Client-side token management
         localStorage.setItem('admin_token', data.token)
-
-        // 2. Cookie inject for Middleware route checking
-        document.cookie = `admin_token=authenticated_true; path=/; max-age=86400; SameSite=Lax;`
-
-        // 3. Move to dashboard instantly
+        document.cookie = `admin_token=${data.token}; path=/; max-age=86400; SameSite=Lax; Secure;`
         router.push('/dashboard')
         router.refresh()
       } else {
-        // Real Error Handling from Laravel Backend
         throw new Error(data.message || 'Access Denied: Invalid Credentials.')
       }
 
     } catch (err: any) {
       console.error("Login Error:", err)
-      setError(err.message || 'Server connection failed.')
+      setError(err.message || 'Server connection failed. Please check your network.')
       setIsLoading(false)
     }
   }
