@@ -5,13 +5,11 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const token = request.cookies.get('admin_token')?.value
 
-  if (pathname.startsWith('/dashboard')) {
-    if (!token || token === 'authenticated_true') { 
-      return NextResponse.redirect(new URL('/', request.url))
-    }
+  if (pathname.startsWith('/dashboard') && !token) {
+    return NextResponse.redirect(new URL('/', request.url))
   }
 
-  if (pathname === '/' && token && token !== 'authenticated_true') {
+  if (pathname === '/' && token) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 
