@@ -1,8 +1,64 @@
 'use client'
-import React from 'react'
-import { Building, Hourglass, CheckCircle, TrendingUp, Users } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { Building, Hourglass, CheckCircle, TrendingUp } from 'lucide-react'
 
 export default function DashboardOverview() {
+    const [stats, setStats] = useState({
+        totalLabs: 0,
+        pending: 0,
+        active: 0,
+    })
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState('')
+
+    useEffect(() => {
+        const fetchStats = async () => {
+            try {
+                const token = localStorage.getItem('admin_token')
+                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+
+                const [pendingRes, approvedRes] = await Promise.all([
+                    fetch(`${baseUrl}/api/admin/pending-users`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    }),
+                    fetch(`${baseUrl}/api/admin/approved-users`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    }),
+                ])
+
+                if (pendingRes.status === 401 || approvedRes.status === 401) {
+                    localStorage.removeItem('admin_token')
+                    document.cookie = "admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Lax; Secure;"
+                    console.error("401 Error: Token is invalid or expired. Redirecting to login.")
+                    return
+                }
+
+                const pendingData = await pendingRes.json()
+                const approvedData = await approvedRes.json()
+
+                const activeCount = approvedData.filter((lab: any) => lab.status === 'active').length
+
+                setStats({
+                    totalLabs: pendingData.length + approvedData.length,
+                    pending: pendingData.length,
+                    active: activeCount,
+                })
+            } catch (err) {
+                setError('Failed to load dashboard stats.')
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        fetchStats()
+    }, [])
+
+    const statCards = [
+        { label: 'Total Registered Labs', value: loading ? '—' : stats.totalLabs, icon: <Building size={24} color="#3b82f6" />, bg: '#eff6ff' },
+        { label: 'Pending Approvals', value: loading ? '—' : stats.pending, icon: <Hourglass size={24} color="#f59e0b" />, bg: '#fef3c7' },
+        { label: 'Active Subscriptions', value: loading ? '—' : stats.active, icon: <CheckCircle size={24} color="#10b981" />, bg: '#d1fae5' },
+    ]
+
     return (
         <div className="overview-container animate-fade-in">
             <div style={{ marginBottom: 32 }}>
@@ -12,13 +68,12 @@ export default function DashboardOverview() {
                 <p style={{ color: '#64748b', fontSize: 15 }}>Welcome back! Here is what's happening across OnePath Lab today.</p>
             </div>
 
+            {error && (
+                <p style={{ color: '#ef4444', fontSize: 14, marginBottom: 16 }}>{error}</p>
+            )}
+
             <div className="stats-grid">
-                {[
-                    { label: 'Total Registered Labs', value: '142', icon: <Building size={24} color="#3b82f6" />, bg: '#eff6ff' },
-                    { label: 'Pending Approvals', value: '12', icon: <Hourglass size={24} color="#f59e0b" />, bg: '#fef3c7' },
-                    { label: 'Active Subscriptions', value: '108', icon: <CheckCircle size={24} color="#10b981" />, bg: '#d1fae5' },
-                    { label: 'Total Patients Managed', value: '12.4k', icon: <Users size={24} color="#8b5cf6" />, bg: '#ede9fe' },
-                ].map((stat, i) => (
+                {statCards.map((stat, i) => (
                     <div key={i} className="stat-card">
                         <div className="stat-icon-wrap" style={{ background: stat.bg }}>
                             {stat.icon}
