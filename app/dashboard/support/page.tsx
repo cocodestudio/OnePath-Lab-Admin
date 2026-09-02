@@ -58,6 +58,7 @@ export default function SupportTickets() {
     const fetchTickets = async () => {
         try {
             setLoading(true)
+            const token = localStorage.getItem('admin_token')
             const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
             let url = `${baseUrl}/api/admin/support/tickets?`
             if (categoryFilter !== 'ALL') url += `category=${categoryFilter}&`
