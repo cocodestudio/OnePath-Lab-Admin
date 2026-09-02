@@ -58,8 +58,8 @@ export default function SupportTickets() {
     const fetchTickets = async () => {
         try {
             setLoading(true)
-            const token = localStorage.getItem('admin_token')
-            let url = 'http://localhost:8000/api/admin/support/tickets?'
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            let url = `${baseUrl}/api/admin/support/tickets?`
             if (categoryFilter !== 'ALL') url += `category=${categoryFilter}&`
             if (statusFilter !== 'ALL') url += `status=${statusFilter}&`
 
@@ -102,7 +102,8 @@ export default function SupportTickets() {
                 admin_reply: replyText.trim(),
             }
 
-            const res = await fetch(`http://localhost:8000/api/admin/support/tickets/${selectedTicket.id}`, {
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const res = await fetch(`${baseUrl}/api/admin/support/tickets/${selectedTicket.id}`, {
                 method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${token}`,

@@ -20,7 +20,8 @@ export default function BroadcastNotifications() {
     const fetchApprovedLabs = async () => {
         try {
             const token = localStorage.getItem('admin_token')
-            const res = await fetch('http://localhost:8000/api/admin/approved-users', {
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const res = await fetch(`${baseUrl}/api/admin/approved-users`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Accept': 'application/json',
@@ -50,6 +51,7 @@ export default function BroadcastNotifications() {
 
         try {
             const token = localStorage.getItem('admin_token')
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
             const payload: any = {
                 title: title.trim(),
                 message: message.trim(),
@@ -60,7 +62,7 @@ export default function BroadcastNotifications() {
                 payload.lab_id = labId
             }
 
-            const res = await fetch('http://localhost:8000/api/admin/notifications', {
+            const res = await fetch(`${baseUrl}/api/admin/notifications`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
