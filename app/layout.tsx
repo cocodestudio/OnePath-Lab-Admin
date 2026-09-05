@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 import { TopProgressBar } from "./components/top-progress-bar";
+import { SmoothScrolling } from "./components/smooth-scrolling";
 
 export const metadata: Metadata = {
   title: "OnePath Admin - Command Center",
@@ -23,7 +24,9 @@ export default function RootLayout({
       </head>
       <body>
         <TopProgressBar />
-        {children}
+        <SmoothScrolling>
+          {children}
+        </SmoothScrolling>
       </body>
     </html>
   );

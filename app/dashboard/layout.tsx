@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { LayoutDashboard, Hourglass, CheckCircle, MessageSquare, LifeBuoy, LogOut, Menu, X, ShieldAlert, Bell, Search, FileText } from 'lucide-react'
 
+import { AdminScroller } from '../components/admin-scroller'
+
 const sidebarLinks = [
     { name: 'Overview', href: '/dashboard', icon: <LayoutDashboard size={20} /> },
     { name: 'Pending Approvals', href: '/dashboard/pending', icon: <Hourglass size={20} /> },
@@ -85,9 +87,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </div>
                 </header>
 
-                <main className="page-wrapper">
+                <AdminScroller>
                     {children}
-                </main>
+                </AdminScroller>
             </div>
 
             <style dangerouslySetInnerHTML={{
