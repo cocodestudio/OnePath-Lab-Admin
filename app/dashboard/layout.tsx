@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { LayoutDashboard, Hourglass, CheckCircle, MessageSquare, LifeBuoy, LogOut, Menu, X, ShieldAlert, Bell, Search, FileText } from 'lucide-react'
+import { LayoutDashboard, Hourglass, CheckCircle, MessageSquare, LifeBuoy, LogOut, Menu, X, ShieldAlert, Bell, Search, FileText, Receipt } from 'lucide-react'
 
 import { AdminScroller } from '../components/admin-scroller'
 
@@ -10,6 +10,7 @@ const sidebarLinks = [
     { name: 'Overview', href: '/dashboard', icon: <LayoutDashboard size={20} /> },
     { name: 'Pending Approvals', href: '/dashboard/pending', icon: <Hourglass size={20} /> },
     { name: 'Approved Labs', href: '/dashboard/approved', icon: <CheckCircle size={20} /> },
+    { name: 'GST Invoices', href: '/dashboard/invoices', icon: <Receipt size={20} /> },
     { name: 'Manage Blogs', href: '/dashboard/blogs', icon: <FileText size={20} /> },
     { name: 'Support Tickets', href: '/dashboard/support', icon: <LifeBuoy size={20} /> },
     { name: 'Broadcast Notifications', href: '/dashboard/notifications', icon: <Bell size={20} /> },

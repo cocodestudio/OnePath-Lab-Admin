@@ -20,7 +20,12 @@ import {
     CheckCircle2, 
     X, 
     CreditCard, 
-    Sparkles 
+    Sparkles,
+    CalendarDays,
+    SlidersHorizontal,
+    Plus,
+    Minus,
+    ArrowRight
 } from 'lucide-react'
 
 export default function ApprovedLabs() {
@@ -31,9 +36,12 @@ export default function ApprovedLabs() {
     
     // Subscription Modal State
     const [subModalLab, setSubModalLab] = useState<any | null>(null)
+    const [subTab, setSubTab] = useState<'presets' | 'exact_date' | 'quick_adjust'>('presets')
     const [planType, setPlanType] = useState<'6month' | '1year' | 'trial_7' | 'custom'>('1year')
     const [customDays, setCustomDays] = useState<number>(30)
     const [customPrice, setCustomPrice] = useState<number>(0)
+    const [exactExpiryDate, setExactExpiryDate] = useState<string>('')
+    const [deltaDays, setDeltaDays] = useState<number>(7)
     const [paymentRef, setPaymentRef] = useState<string>('')
     const [isSavingSub, setIsSavingSub] = useState<boolean>(false)
 
@@ -68,6 +76,10 @@ export default function ApprovedLabs() {
             if (response.ok) {
                 const formattedData = data.map((lab: any) => ({
                     ...lab,
+                    lab_name: lab.lab_name || lab.labName || lab.lab?.name || lab.lab?.centre_name || lab.lab?.centreName || 'Diagnostic Laboratory',
+                    labName: lab.lab_name || lab.labName || lab.lab?.name || lab.lab?.centre_name || lab.lab?.centreName || 'Diagnostic Laboratory',
+                    created_at: lab.created_at || lab.createdAt || lab.lab?.created_at || lab.lab?.createdAt || '',
+                    createdAt: lab.created_at || lab.createdAt || lab.lab?.created_at || lab.lab?.createdAt || '',
                     status: lab.status || 'active'
                 }))
                 setLabs(formattedData)
@@ -89,10 +101,28 @@ export default function ApprovedLabs() {
 
     const handleOpenSubModal = (lab: any) => {
         setSubModalLab(lab)
+        setSubTab('presets')
         setPlanType('1year')
         setPaymentRef('')
         setCustomDays(30)
         setCustomPrice(4999)
+
+        const currentExp = lab.lab?.plan_expires_at || lab.trial_ends_at
+        if (currentExp) {
+            const d = new Date(currentExp)
+            if (!isNaN(d.getTime())) {
+                setExactExpiryDate(d.toISOString().split('T')[0])
+            } else {
+                const today = new Date()
+                today.setDate(today.getDate() + 365)
+                setExactExpiryDate(today.toISOString().split('T')[0])
+            }
+        } else {
+            const today = new Date()
+            today.setDate(today.getDate() + 365)
+            setExactExpiryDate(today.toISOString().split('T')[0])
+        }
+        setDeltaDays(7)
     }
 
     const handleSaveSubscription = async (e: React.FormEvent) => {
@@ -104,18 +134,46 @@ export default function ApprovedLabs() {
             const token = localStorage.getItem('admin_token')
             const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
 
-            let price = 4999
-            let durationDays = 365
+            let payload: any = {
+                user_id: subModalLab.id,
+                payment_ref: paymentRef,
+            }
 
-            if (planType === '6month') {
-                price = 2999
-                durationDays = 180
-            } else if (planType === 'trial_7') {
-                price = 0
-                durationDays = 7
-            } else if (planType === 'custom') {
-                price = customPrice
-                durationDays = customDays
+            if (subTab === 'exact_date') {
+                if (!exactExpiryDate) {
+                    alert('Please select an expiry date.')
+                    setIsSavingSub(false)
+                    return
+                }
+                payload.exact_expiry_date = exactExpiryDate
+                payload.price = customPrice || 0
+            } else if (subTab === 'quick_adjust') {
+                if (!deltaDays || deltaDays === 0) {
+                    alert('Please specify the number of days to adjust.')
+                    setIsSavingSub(false)
+                    return
+                }
+                payload.delta_days = deltaDays
+                payload.price = customPrice || 0
+            } else {
+                // Preset plans
+                let price = 4999
+                let durationDays = 365
+
+                if (planType === '6month') {
+                    price = 2499
+                    durationDays = 180
+                } else if (planType === 'trial_7') {
+                    price = 0
+                    durationDays = 7
+                } else if (planType === 'custom') {
+                    price = customPrice
+                    durationDays = customDays
+                }
+
+                payload.plan_type = planType
+                payload.duration_days = durationDays
+                payload.price = price
             }
 
             const res = await fetch(`${baseUrl}/api/admin/update-subscription`, {
@@ -125,13 +183,7 @@ export default function ApprovedLabs() {
                     'Accept': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({
-                    user_id: subModalLab.id,
-                    plan_type: planType,
-                    duration_days: durationDays,
-                    price: price,
-                    payment_ref: paymentRef,
-                })
+                body: JSON.stringify(payload)
             })
 
             const data = await res.json()
@@ -175,7 +227,11 @@ export default function ApprovedLabs() {
                 });
 
                 if (response.ok) {
-                    setLabs(labs.map(lab => lab.id === id ? { ...lab, status: isSuspending ? 'suspended' : 'active' } : lab));
+                    setLabs(labs.map(lab => lab.id === id ? { 
+                        ...lab, 
+                        status: isSuspending ? 'suspended' : 'active',
+                        lab: lab.lab ? { ...lab.lab, plan_status: isSuspending ? 'Suspended' : 'Active' } : lab.lab
+                    } : lab));
                     alert(`${labName} status updated successfully.`);
                 } else {
                     alert('Action failed. Status code: ' + response.status);
@@ -221,10 +277,50 @@ export default function ApprovedLabs() {
         (lab.email && lab.email.toLowerCase().includes(searchTerm.toLowerCase()))
     )
 
+    const [currentPage, setCurrentPage] = useState<number>(1)
+    const [itemsPerPage, setItemsPerPage] = useState<number>(10)
+
+    useEffect(() => {
+        setCurrentPage(1)
+    }, [searchTerm])
+
+    const totalPages = Math.max(1, Math.ceil(filteredLabs.length / itemsPerPage))
+    const paginatedLabs = filteredLabs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+
     const formatDate = (dateString: string) => {
         if (!dateString) return 'N/A'
         const date = new Date(dateString)
+        if (isNaN(date.getTime())) return 'N/A'
         return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    }
+
+    // Helper to calculate target expiry for real-time preview in modal
+    const getPreviewNewExpiry = () => {
+        if (!subModalLab) return 'N/A'
+        const currentExpStr = subModalLab.lab?.plan_expires_at || subModalLab.trial_ends_at
+        let baseDate = currentExpStr ? new Date(currentExpStr) : new Date()
+        if (isNaN(baseDate.getTime()) || baseDate.getTime() < Date.now()) {
+            baseDate = new Date()
+        }
+
+        if (subTab === 'exact_date') {
+            if (!exactExpiryDate) return 'Please select date'
+            return formatDate(exactExpiryDate)
+        }
+
+        if (subTab === 'quick_adjust') {
+            const preview = new Date(baseDate.getTime() + (deltaDays * 24 * 60 * 60 * 1000))
+            return formatDate(preview.toISOString())
+        }
+
+        // presets
+        let daysToAdd = 365
+        if (planType === '6month') daysToAdd = 180
+        else if (planType === 'trial_7') daysToAdd = 7
+        else if (planType === 'custom') daysToAdd = customDays || 30
+
+        const preview = new Date(baseDate.getTime() + (daysToAdd * 24 * 60 * 60 * 1000))
+        return formatDate(preview.toISOString())
     }
 
     const getPlanBadge = (lab: any) => {
@@ -277,7 +373,7 @@ export default function ApprovedLabs() {
                         <CheckCircle size={28} color="#10b981" /> Approved Labs & Subscriptions
                     </h1>
                     <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>
-                        Manage active laboratories, verify payments, and extend subscriptions.
+                        Manage active laboratories, assign plans, adjust trial/expiry dates, or toggle lab access.
                     </p>
                 </div>
 
@@ -324,7 +420,7 @@ export default function ApprovedLabs() {
                                     </td>
                                 </tr>
                             ) : (
-                                filteredLabs.map((lab) => {
+                                paginatedLabs.map((lab) => {
                                     const isExpanded = expandedLabId === lab.id
                                     const isSuspended = lab.status === 'suspended'
                                     return (
@@ -378,7 +474,7 @@ export default function ApprovedLabs() {
                                                             className="btn-action"
                                                             style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}
                                                             onClick={() => handleOpenSubModal(lab)}
-                                                            title="Activate / Upgrade Subscription"
+                                                            title="Manage Subscription / Adjust Expiry"
                                                         >
                                                             <Crown size={15} color="#d97706" />
                                                             <span>Manage Plan</span>
@@ -464,178 +560,386 @@ export default function ApprovedLabs() {
                         </tbody>
                     </table>
                 </div>
+
+                {/* Pagination Controls */}
+                {filteredLabs.length > 0 && (
+                    <div className="pagination-container">
+                        <div className="pagination-info">
+                            Showing <strong>{Math.min((currentPage - 1) * itemsPerPage + 1, filteredLabs.length)}</strong> to <strong>{Math.min(currentPage * itemsPerPage, filteredLabs.length)}</strong> of <strong>{filteredLabs.length}</strong> labs
+                        </div>
+
+                        <div className="pagination-controls">
+                            <div className="pagination-size">
+                                <span>Rows per page:</span>
+                                <select
+                                    value={itemsPerPage}
+                                    onChange={(e) => {
+                                        setItemsPerPage(Number(e.target.value))
+                                        setCurrentPage(1)
+                                    }}
+                                    className="pagination-select"
+                                >
+                                    <option value={10}>10</option>
+                                    <option value={25}>25</option>
+                                    <option value={50}>50</option>
+                                </select>
+                            </div>
+
+                            <div className="pagination-buttons">
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                    className="btn-page"
+                                >
+                                    Previous
+                                </button>
+
+                                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                                    .filter((page) => {
+                                        if (totalPages <= 7) return true
+                                        if (page === 1 || page === totalPages) return true
+                                        return Math.abs(page - currentPage) <= 1
+                                    })
+                                    .map((page, index, array) => {
+                                        const prev = array[index - 1]
+                                        const showEllipsis = prev && page - prev > 1
+
+                                        return (
+                                            <React.Fragment key={page}>
+                                                {showEllipsis && <span className="pagination-ellipsis">...</span>}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setCurrentPage(page)}
+                                                    className={`btn-page-number ${currentPage === page ? 'active' : ''}`}
+                                                >
+                                                    {page}
+                                                </button>
+                                            </React.Fragment>
+                                        )
+                                    })}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                    disabled={currentPage === totalPages}
+                                    className="btn-page"
+                                >
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
 
-            {/* Subscription Management Modal */}
+            {/* Advanced Subscription & Date Adjustment Modal */}
             {subModalLab && (
-                <div style={{
-                    position: 'fixed',
-                    inset: 0,
-                    zIndex: 9999,
-                    background: 'rgba(15, 23, 42, 0.75)',
-                    backdropFilter: 'blur(6px)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '16px'
-                }}>
-                    <div style={{
-                        background: '#ffffff',
-                        borderRadius: '24px',
-                        width: '100%',
-                        maxWidth: '540px',
-                        boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
-                        overflow: 'hidden',
-                        border: '1px solid #e2e8f0'
-                    }}>
+                <div className="sub-modal-backdrop">
+                    <div className="sub-modal-dialog animate-scale-in">
                         {/* Header */}
-                        <div style={{
-                            padding: '20px 24px',
-                            background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
-                            color: '#ffffff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between'
-                        }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(245, 158, 11, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                    <Crown size={20} color="#fbbf24" />
+                        <div className="sub-modal-header">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'rgba(245, 158, 11, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+                                    <Crown size={22} color="#fbbf24" />
                                 </div>
                                 <div>
-                                    <h3 style={{ fontSize: '17px', fontWeight: 800, fontFamily: "'Syne', sans-serif", margin: 0 }}>
+                                    <h3 style={{ fontSize: '18px', fontWeight: 800, fontFamily: "'Syne', sans-serif", margin: 0 }}>
                                         Manage Subscription
                                     </h3>
-                                    <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: 0, marginTop: '2px' }}>
+                                    <p style={{ fontSize: '13px', color: '#94a3b8', margin: 0, marginTop: '2px' }}>
                                         {subModalLab.lab_name} ({subModalLab.email})
                                     </p>
                                 </div>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => setSubModalLab(null)}
-                                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '4px' }}
+                                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '6px', borderRadius: '8px' }}
                             >
                                 <X size={20} />
                             </button>
                         </div>
 
-                        {/* Form */}
-                        <form onSubmit={handleSaveSubscription} style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                        {/* Current Status Overview Card */}
+                        <div style={{ padding: '16px 24px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
-                                    Select Plan / Duration
-                                </label>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                                    
-                                    {/* 1 Year Plan */}
-                                    <div
-                                        onClick={() => setPlanType('1year')}
-                                        style={{
-                                            border: planType === '1year' ? '2px solid #2563eb' : '1.5px solid #e2e8f0',
-                                            background: planType === '1year' ? '#eff6ff' : '#ffffff',
-                                            borderRadius: '12px',
-                                            padding: '12px',
-                                            cursor: 'pointer',
-                                            position: 'relative'
-                                        }}
-                                    >
-                                        <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>1 Year Enterprise</div>
-                                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#2563eb', marginTop: '4px' }}>₹4,999</div>
-                                        <div style={{ fontSize: '11px', color: '#64748b' }}>+365 Days Access</div>
-                                    </div>
-
-                                    {/* 6 Months Plan */}
-                                    <div
-                                        onClick={() => setPlanType('6month')}
-                                        style={{
-                                            border: planType === '6month' ? '2px solid #2563eb' : '1.5px solid #e2e8f0',
-                                            background: planType === '6month' ? '#eff6ff' : '#ffffff',
-                                            borderRadius: '12px',
-                                            padding: '12px',
-                                            cursor: 'pointer'
-                                        }}
-                                    >
-                                        <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>6 Months Standard</div>
-                                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#2563eb', marginTop: '4px' }}>₹2,999</div>
-                                        <div style={{ fontSize: '11px', color: '#64748b' }}>+180 Days Access</div>
-                                    </div>
-
-                                    {/* Extend Trial */}
-                                    <div
-                                        onClick={() => setPlanType('trial_7')}
-                                        style={{
-                                            border: planType === 'trial_7' ? '2px solid #10b981' : '1.5px solid #e2e8f0',
-                                            background: planType === 'trial_7' ? '#ecfdf5' : '#ffffff',
-                                            borderRadius: '12px',
-                                            padding: '12px',
-                                            cursor: 'pointer'
-                                        }}
-                                    >
-                                        <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>Extend 7-Day Trial</div>
-                                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>Free</div>
-                                        <div style={{ fontSize: '11px', color: '#64748b' }}>+7 Days Access</div>
-                                    </div>
-
-                                    {/* Custom Duration */}
-                                    <div
-                                        onClick={() => setPlanType('custom')}
-                                        style={{
-                                            border: planType === 'custom' ? '2px solid #7c3aed' : '1.5px solid #e2e8f0',
-                                            background: planType === 'custom' ? '#f5f3ff' : '#ffffff',
-                                            borderRadius: '12px',
-                                            padding: '12px',
-                                            cursor: 'pointer'
-                                        }}
-                                    >
-                                        <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>Custom Period</div>
-                                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#7c3aed', marginTop: '4px' }}>Manual</div>
-                                        <div style={{ fontSize: '11px', color: '#64748b' }}>Custom Days & Fee</div>
-                                    </div>
-
+                                <span style={{ fontSize: '11px', textTransform: 'uppercase', fontWeight: 700, color: '#64748b' }}>Current Plan & Expiry</span>
+                                <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                                    <span>{subModalLab.lab?.plan_name || '7-Day Free Trial'}</span>
+                                    <span style={{ color: '#94a3b8' }}>•</span>
+                                    <span style={{ color: '#2563eb' }}>{formatDate(subModalLab.lab?.plan_expires_at || subModalLab.trial_ends_at)}</span>
                                 </div>
                             </div>
 
-                            {planType === 'custom' && (
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '6px 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <Clock size={14} color="#2563eb" />
+                                <span style={{ fontSize: '12px', fontWeight: 700, color: '#1e40af' }}>
+                                    New Expiry: {getPreviewNewExpiry()}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Tab Selector */}
+                        <div className="modal-tab-container">
+                            <button
+                                type="button"
+                                className={`modal-tab-btn ${subTab === 'presets' ? 'active' : ''}`}
+                                onClick={() => setSubTab('presets')}
+                            >
+                                <Crown size={15} />
+                                <span>Preset Plans</span>
+                            </button>
+                            <button
+                                type="button"
+                                className={`modal-tab-btn ${subTab === 'exact_date' ? 'active' : ''}`}
+                                onClick={() => setSubTab('exact_date')}
+                            >
+                                <CalendarDays size={15} />
+                                <span>Set Exact Expiry Date</span>
+                            </button>
+                            <button
+                                type="button"
+                                className={`modal-tab-btn ${subTab === 'quick_adjust' ? 'active' : ''}`}
+                                onClick={() => setSubTab('quick_adjust')}
+                            >
+                                <SlidersHorizontal size={15} />
+                                <span>Quick +/- Days Adjust</span>
+                            </button>
+                        </div>
+
+                        {/* Form */}
+                        <form onSubmit={handleSaveSubscription} style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                            
+                            {/* TAB 1: PRESET PLANS */}
+                            {subTab === 'presets' && (
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
+                                        Choose Plan Package
+                                    </label>
+                                    <div className="plans-grid">
+                                        {/* 1 Year Plan */}
+                                        <div
+                                            onClick={() => { setPlanType('1year'); setCustomPrice(4999); }}
+                                            className={`plan-card ${planType === '1year' ? 'selected' : ''}`}
+                                        >
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>1 Year Enterprise</div>
+                                                <span className="mini-badge" style={{ background: '#dbeafe', color: '#1d4ed8' }}>Best Value</span>
+                                            </div>
+                                            <div style={{ fontSize: '18px', fontWeight: 900, color: '#2563eb', marginTop: '6px' }}>₹4,999</div>
+                                            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>+365 Days Access</div>
+                                        </div>
+
+                                        {/* 6 Months Plan */}
+                                        <div
+                                            onClick={() => { setPlanType('6month'); setCustomPrice(2499); }}
+                                            className={`plan-card ${planType === '6month' ? 'selected' : ''}`}
+                                        >
+                                            <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>6 Months Standard</div>
+                                            <div style={{ fontSize: '18px', fontWeight: 900, color: '#2563eb', marginTop: '6px' }}>₹2,499</div>
+                                            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>+180 Days Access</div>
+                                        </div>
+
+                                        {/* Extend Trial */}
+                                        <div
+                                            onClick={() => { setPlanType('trial_7'); setCustomPrice(0); }}
+                                            className={`plan-card ${planType === 'trial_7' ? 'selected green' : ''}`}
+                                        >
+                                            <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>Extend Trial (7 Days)</div>
+                                            <div style={{ fontSize: '18px', fontWeight: 900, color: '#059669', marginTop: '6px' }}>Free (₹0)</div>
+                                            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>+7 Days Full Trial</div>
+                                        </div>
+
+                                        {/* Custom Duration */}
+                                        <div
+                                            onClick={() => setPlanType('custom')}
+                                            className={`plan-card ${planType === 'custom' ? 'selected purple' : ''}`}
+                                        >
+                                            <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>Custom Days</div>
+                                            <div style={{ fontSize: '18px', fontWeight: 900, color: '#7c3aed', marginTop: '6px' }}>Manual</div>
+                                            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>Custom days & fee</div>
+                                        </div>
+                                    </div>
+
+                                    {planType === 'custom' && (
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '14px' }}>
+                                            <div>
+                                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                                                    Duration (Days)
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    min="1"
+                                                    value={customDays}
+                                                    onChange={(e) => setCustomDays(parseInt(e.target.value) || 1)}
+                                                    style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                                                />
+                                            </div>
+                                            <div>
+                                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                                                    Custom Fee (₹)
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    value={customPrice}
+                                                    onChange={(e) => setCustomPrice(parseFloat(e.target.value) || 0)}
+                                                    style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* TAB 2: EXACT DATE PICKER */}
+                            {subTab === 'exact_date' && (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
-                                            Duration (Days)
+                                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                                            Choose Exact Expiry Date
                                         </label>
                                         <input
-                                            type="number"
-                                            min="1"
-                                            value={customDays}
-                                            onChange={(e) => setCustomDays(parseInt(e.target.value) || 1)}
-                                            style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                                            type="date"
+                                            value={exactExpiryDate}
+                                            onChange={(e) => setExactExpiryDate(e.target.value)}
+                                            style={{
+                                                width: '100%',
+                                                padding: '12px 14px',
+                                                borderRadius: '10px',
+                                                border: '1.5px solid #3b82f6',
+                                                fontSize: '15px',
+                                                fontWeight: 600,
+                                                color: '#0f172a',
+                                                outline: 'none',
+                                                background: '#f8fafc'
+                                            }}
                                         />
                                     </div>
+
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#64748b', marginBottom: '8px' }}>
+                                            Quick Shortcuts:
+                                        </label>
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                                            {[
+                                                { label: '+1 Month', days: 30 },
+                                                { label: '+3 Months', days: 90 },
+                                                { label: '+6 Months', days: 180 },
+                                                { label: '+1 Year', days: 365 },
+                                                { label: 'End of Year', eoy: true },
+                                            ].map((btn, idx) => (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const d = new Date()
+                                                        if (btn.eoy) {
+                                                            d.setMonth(11, 31)
+                                                        } else {
+                                                            d.setDate(d.getDate() + (btn.days || 30))
+                                                        }
+                                                        setExactExpiryDate(d.toISOString().split('T')[0])
+                                                    }}
+                                                    className="shortcut-pill"
+                                                >
+                                                    {btn.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
                                     <div>
                                         <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
-                                            Price (₹)
+                                            Subscription Amount / Fee Recorded (₹)
                                         </label>
                                         <input
                                             type="number"
                                             min="0"
                                             value={customPrice}
                                             onChange={(e) => setCustomPrice(parseFloat(e.target.value) || 0)}
+                                            placeholder="e.g. 0 for free trial adjustment or 4999"
                                             style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '14px' }}
                                         />
                                     </div>
                                 </div>
                             )}
 
+                            {/* TAB 3: QUICK +/- DAYS ADJUSTMENT */}
+                            {subTab === 'quick_adjust' && (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
+                                            Quick Extend or Shorten Access
+                                        </label>
+                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '8px' }}>
+                                            {[
+                                                { label: '+7 Days', val: 7, isPos: true },
+                                                { label: '+15 Days', val: 15, isPos: true },
+                                                { label: '+30 Days', val: 30, isPos: true },
+                                                { label: '+90 Days', val: 90, isPos: true },
+                                                { label: '+365 Days', val: 365, isPos: true },
+                                                { label: '-7 Days', val: -7, isPos: false },
+                                                { label: '-15 Days', val: -15, isPos: false },
+                                                { label: '-30 Days', val: -30, isPos: false },
+                                            ].map((btn, idx) => (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => setDeltaDays(btn.val)}
+                                                    className={`adjust-chip ${deltaDays === btn.val ? 'active' : ''} ${btn.isPos ? 'pos' : 'neg'}`}
+                                                >
+                                                    {btn.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                                        <div>
+                                            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                                                Custom Delta (+ / - Days)
+                                            </label>
+                                            <input
+                                                type="number"
+                                                value={deltaDays}
+                                                onChange={(e) => setDeltaDays(parseInt(e.target.value) || 0)}
+                                                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                                                Fee / Price (₹)
+                                            </label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={customPrice}
+                                                onChange={(e) => setCustomPrice(parseFloat(e.target.value) || 0)}
+                                                placeholder="0.00"
+                                                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Common Payment Reference / UTR Number */}
                             <div>
                                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
                                     Payment Reference / UTR Number (Optional)
                                 </label>
                                 <input
                                     type="text"
-                                    placeholder="e.g. UPI Ref / Bank Ref: 428919283742"
+                                    placeholder="e.g. UPI Ref: 428919283742 or Cash / Cheque No."
                                     value={paymentRef}
                                     onChange={(e) => setPaymentRef(e.target.value)}
                                     style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '14px', outline: 'none' }}
                                 />
                             </div>
 
+                            {/* Actions */}
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
                                 <button
                                     type="button"
@@ -648,7 +952,7 @@ export default function ApprovedLabs() {
                                     type="submit"
                                     disabled={isSavingSub}
                                     style={{
-                                        padding: '10px 22px',
+                                        padding: '11px 24px',
                                         borderRadius: '10px',
                                         background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
                                         color: '#ffffff',
@@ -656,10 +960,18 @@ export default function ApprovedLabs() {
                                         fontWeight: 700,
                                         fontSize: '14px',
                                         cursor: isSavingSub ? 'not-allowed' : 'pointer',
-                                        boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)'
+                                        boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '8px'
                                     }}
                                 >
-                                    {isSavingSub ? 'Activating...' : '✓ Activate Subscription'}
+                                    {isSavingSub ? 'Saving Changes...' : (
+                                        <>
+                                            <CheckCircle2 size={16} />
+                                            <span>Save & Update Plan</span>
+                                        </>
+                                    )}
                                 </button>
                             </div>
                         </form>
@@ -676,27 +988,27 @@ export default function ApprovedLabs() {
         .local-search input { border: none; outline: none; width: 100%; font-size: 14px; color: #1e293b; }
         
         .table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); overflow: hidden; }
-        .table-responsive { overflow-x: auto; }
-        .custom-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .custom-table { width: 100%; border-collapse: collapse; text-align: left; min-width: 750px; }
         .custom-table th { background: #f8fafc; padding: 16px 20px; font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0; }
         .custom-table td { padding: 16px 20px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
         
         .lab-cell { display: flex; align-items: center; gap: 12px; }
-        .lab-avatar-square { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+        .lab-avatar-square { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .lab-name-text { font-weight: 700; color: #0f172a; font-size: 15px; }
         .lab-contact-name { font-size: 13px; color: #64748b; margin-top: 2px; }
         
         .info-stack { display: flex; flex-direction: column; gap: 4px; }
         .info-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #334155; }
         
-        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; white-space: nowrap; }
         .badge-active { background: #ecfdf5; color: #059669; }
         .badge-suspended { background: #fef2f2; color: #dc2626; }
         
-        .date-cell { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; }
+        .date-cell { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; white-space: nowrap; }
         
         .action-buttons-cell { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-        .btn-action { display: flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s ease; }
+        .btn-action { display: flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; }
         .btn-view { background: #f1f5f9; color: #475569; }
         .btn-view:hover { background: #e2e8f0; color: #0f172a; }
         .btn-suspend { background: #fff1f2; color: #e11d48; border: 1px solid #ffe4e6; }
@@ -714,6 +1026,246 @@ export default function ApprovedLabs() {
         .detail-box { background: #fff; padding: 12px 16px; border-radius: 10px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 4px; }
         .detail-label { font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; }
         .detail-value { font-size: 14px; font-weight: 600; color: #0f172a; word-break: break-all; }
+
+        /* Pagination Styles */
+        .pagination-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 13px;
+            color: #64748b;
+        }
+        .pagination-info strong { color: #0f172a; }
+        .pagination-controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .pagination-size { display: flex; align-items: center; gap: 8px; }
+        .pagination-select {
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+        }
+        .pagination-buttons { display: flex; align-items: center; gap: 4px; }
+        .btn-page {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            color: #334155;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-page:hover:not(:disabled) {
+            background: #f1f5f9;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+        .btn-page:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .btn-page-number {
+            min-width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #475569;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-page-number:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+        .btn-page-number.active {
+            background: #2563eb;
+            color: #ffffff;
+            font-weight: 700;
+            box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+        }
+        .pagination-ellipsis {
+            padding: 0 4px;
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        /* Modal Styles */
+        .sub-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .sub-modal-dialog {
+            background: #ffffff;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 580px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            border: 1px solid #e2e8f0;
+        }
+        .sub-modal-header {
+            padding: 20px 24px;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .modal-tab-container {
+            display: flex;
+            background: #f1f5f9;
+            padding: 6px;
+            gap: 6px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .modal-tab-btn {
+            flex: 1;
+            padding: 10px 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .modal-tab-btn.active {
+            background: #ffffff;
+            color: #2563eb;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        .plans-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .plan-card {
+            border: 1.5px solid #e2e8f0;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .plan-card:hover {
+            border-color: #cbd5e1;
+        }
+        .plan-card.selected {
+            border: 2px solid #2563eb;
+            background: #eff6ff;
+        }
+        .plan-card.selected.green {
+            border-color: #10b981;
+            background: #ecfdf5;
+        }
+        .plan-card.selected.purple {
+            border-color: #7c3aed;
+            background: #f5f3ff;
+        }
+        .mini-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        .shortcut-pill {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .shortcut-pill:hover {
+            border-color: #2563eb;
+            color: #2563eb;
+            background: #eff6ff;
+        }
+        .adjust-chip {
+            padding: 10px 8px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            border: 1.5px solid #e2e8f0;
+            cursor: pointer;
+            background: #ffffff;
+            color: #334155;
+            transition: all 0.15s;
+        }
+        .adjust-chip.pos:hover, .adjust-chip.pos.active {
+            border-color: #10b981;
+            background: #ecfdf5;
+            color: #059669;
+        }
+        .adjust-chip.neg:hover, .adjust-chip.neg.active {
+            border-color: #ef4444;
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        /* Mobile & Tablet Responsiveness */
+        @media (max-width: 768px) {
+            .page-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .header-actions {
+                width: 100%;
+            }
+            .local-search {
+                width: 100%;
+            }
+            .plans-grid {
+                grid-template-columns: 1fr;
+            }
+            .modal-tab-container {
+                flex-direction: column;
+            }
+            .custom-table th, .custom-table td {
+                padding: 12px 10px;
+            }
+            .action-buttons-cell {
+                flex-wrap: wrap;
+                justify-content: flex-start;
+            }
+            .expanded-grid {
+                grid-template-columns: 1fr;
+            }
+        }
       `}} />
         </div>
     )
