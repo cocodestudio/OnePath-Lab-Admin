@@ -5,6 +5,7 @@ import {
     Bug, MessageSquare, Lightbulb, User, Clock, Phone, Send, Loader2,
     Check, X, RefreshCw, ChevronRight, ShieldCheck, Tag
 } from 'lucide-react'
+import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 interface SupportTicket {
     id: string;
@@ -59,7 +60,7 @@ export default function SupportTickets() {
         try {
             setLoading(true)
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
             let url = `${baseUrl}/api/admin/support/tickets?`
             if (categoryFilter !== 'ALL') url += `category=${categoryFilter}&`
             if (statusFilter !== 'ALL') url += `status=${statusFilter}&`
@@ -103,7 +104,7 @@ export default function SupportTickets() {
                 admin_reply: replyText.trim(),
             }
 
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
             const res = await fetch(`${baseUrl}/api/admin/support/tickets/${selectedTicket.id}`, {
                 method: 'PUT',
                 headers: {
@@ -172,7 +173,7 @@ export default function SupportTickets() {
         <div className="support-container animate-fade-in" style={{ padding: '24px 32px' }}>
             <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
                 <div>
-                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Syne', sans-serif", display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
                         <LifeBuoy size={28} color="#ef4444" /> Support Tickets & Queries
                     </h1>
                     <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>

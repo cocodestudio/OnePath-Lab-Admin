@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileText, Plus, Save, X, Image as ImageIcon, Loader2, Trash2 } from 'lucide-react'
+import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 export default function ManageBlogs() {
     const [isCreating, setIsCreating] = useState(false)
@@ -20,7 +21,7 @@ export default function ManageBlogs() {
     const fetchBlogs = async () => {
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
 
             const response = await fetch(`${baseUrl}/api/admin/blogs`, {
                 method: 'GET',
@@ -61,7 +62,7 @@ export default function ManageBlogs() {
         setIsLoading(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
 
             const response = await fetch(`${baseUrl}/api/admin/blogs`, {
                 method: 'POST',
@@ -108,7 +109,7 @@ export default function ManageBlogs() {
         if (!confirm('Are you absolute certain to terminate this record?')) return
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
 
             const response = await fetch(`${baseUrl}/api/admin/blogs/${id}`, {
                 method: 'DELETE',
@@ -138,7 +139,7 @@ export default function ManageBlogs() {
         <div className="blog-container animate-fade-in">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
                 <div>
-                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Syne', sans-serif" }}>
+                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em' }}>
                         {isCreating ? 'Create New Post' : 'Blog Management'}
                     </h1>
                     <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>

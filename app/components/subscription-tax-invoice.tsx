@@ -175,10 +175,10 @@ export function SubscriptionTaxInvoiceSheet({
       </div>
 
       {/* ── Printable Flipkart Tax Invoice Sheet ── */}
-      <div className="overflow-auto p-4 sm:p-6 bg-slate-100 flex justify-start sm:justify-center">
+      <div className="overflow-auto p-4 sm:p-8 bg-slate-100 flex justify-center">
         <div
           ref={printRef}
-          className="flipkart-invoice-sheet w-[800px] shrink-0 min-h-[1050px] bg-white text-black p-6 sm:p-10 font-sans text-[10px] leading-[1.35] border border-slate-300 shadow-sm"
+          className="flipkart-invoice-sheet w-[780px] shrink-0 min-h-[1050px] bg-white text-black p-8 sm:p-12 mx-auto my-2 font-sans text-[10px] leading-[1.35] border border-slate-300 shadow-sm"
           style={{
             boxSizing: "border-box",
             color: "#000000",

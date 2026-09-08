@@ -2,6 +2,7 @@
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Mail, Lock, ArrowRight, ShieldAlert } from 'lucide-react'
+import { fetchAdminApi } from './lib/api'
 
 export default function AdminLogin() {
   const [credentials, setCredentials] = useState({ email: '', password: '' })
@@ -20,9 +21,7 @@ export default function AdminLogin() {
     setError('')
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com';
-
-      const response = await fetch(`${baseUrl}/api/admin/login`, {
+      const response = await fetchAdminApi('/api/admin/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -38,11 +37,12 @@ export default function AdminLogin() {
 
       if (response.ok && data.status === 'success') {
         localStorage.setItem('admin_token', data.token)
-        document.cookie = `admin_token=${data.token}; path=/; max-age=86400; SameSite=Lax; Secure;`
+        const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
+        document.cookie = `admin_token=${data.token}; path=/; max-age=86400; SameSite=Lax; ${isHttps ? 'Secure;' : ''}`
         router.push('/dashboard')
         router.refresh()
       } else {
-        throw new Error(data.message || 'Access Denied: Invalid Credentials.')
+        throw new Error(data.message || data.errors?.email?.[0] || 'Access Denied: Invalid Credentials.')
       }
 
     } catch (err: any) {
@@ -62,14 +62,14 @@ export default function AdminLogin() {
               <div style={{ background: '#fff', padding: 8, borderRadius: 12 }}>
                 <ShieldAlert size={32} color="#2563eb" />
               </div>
-              <span style={{ fontSize: 26, fontWeight: 800, color: '#fff', fontFamily: "'Syne', sans-serif", letterSpacing: '-0.03em' }}>
+              <span style={{ fontSize: 26, fontWeight: 800, color: '#fff', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.03em' }}>
                 OnePath <span style={{ color: '#60a5fa' }}>Admin</span>
               </span>
             </div>
-            <h1 style={{ fontSize: 'clamp(28px, 3vw, 36px)', fontWeight: 700, color: '#fff', fontFamily: "'Syne', sans-serif", lineHeight: 1.2, marginBottom: 16 }}>
+            <h1 style={{ fontSize: 'clamp(28px, 3vw, 36px)', fontWeight: 800, color: '#fff', fontFamily: "'Inter', sans-serif", lineHeight: 1.2, marginBottom: 16, letterSpacing: '-0.02em' }}>
               Command Center
             </h1>
-            <p style={{ color: '#94a3b8', fontSize: 16, fontFamily: "'DM Sans', sans-serif", lineHeight: 1.6 }}>
+            <p style={{ color: '#94a3b8', fontSize: 15, fontFamily: "'Inter', sans-serif", lineHeight: 1.6 }}>
               Secure access strictly restricted to authorized OnePath Lab administrators. Monitor, approve, and manage the entire ecosystem from here.
             </p>
           </div>
@@ -78,10 +78,10 @@ export default function AdminLogin() {
         <div className="form-section">
           <div style={{ width: '100%', maxWidth: 400 }}>
             <div style={{ marginBottom: 32 }}>
-              <h2 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', fontFamily: "'Syne', sans-serif", marginBottom: 8 }}>
+              <h2 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", marginBottom: 8, letterSpacing: '-0.02em' }}>
                 Secure Login
               </h2>
-              <p style={{ color: '#64748b', fontSize: 15, fontFamily: "'DM Sans', sans-serif" }}>
+              <p style={{ color: '#64748b', fontSize: 14, fontFamily: "'Inter', sans-serif" }}>
                 Enter your admin credentials to continue.
               </p>
             </div>
@@ -126,7 +126,7 @@ export default function AdminLogin() {
         .branding-section { flex: 1; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 60px; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; }
         .glow-orb { position: absolute; top: -50%; left: -50%; width: 100%; height: 100%; background: radial-gradient(circle, rgba(37,99,235,0.15) 0%, rgba(15,23,42,0) 70%); pointer-events: none; }
         .form-section { flex: 1; padding: 60px 40px; display: flex; align-items: center; justify-content: center; }
-        .input-label { display: block; font-size: 14px; font-weight: 700; color: #334155; margin-bottom: 8px; font-family: 'DM Sans', sans-serif; }
+        .input-label { display: block; font-size: 14px; font-weight: 700; color: #334155; margin-bottom: 8px; font-family: 'Inter', sans-serif; }
         .input-group { position: relative; display: flex; align-items: center; }
         .input-icon { position: absolute; left: 16px; z-index: 1; }
         .custom-input { width: 100%; padding: 14px 16px 14px 44px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 15px; outline: none; background: #f8fafc; color: #0f172a; transition: all 0.3s ease; }

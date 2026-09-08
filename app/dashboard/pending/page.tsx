@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Clock, CheckCircle2, XCircle, Search, Building, Eye, ChevronUp, Mail, Phone, Users, Calendar, ShieldCheck, ToggleLeft, ToggleRight, Sparkles } from 'lucide-react'
+import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 export default function PendingApprovals() {
     const [labs, setLabs] = useState<any[]>([])
@@ -16,7 +17,7 @@ export default function PendingApprovals() {
         setIsLoading(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
 
             const [pendingRes, settingsRes] = await Promise.all([
                 fetch(`${baseUrl}/api/admin/pending-users`, {
@@ -73,7 +74,7 @@ export default function PendingApprovals() {
         setUpdatingSetting(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
 
             const res = await fetch(`${baseUrl}/api/admin/settings`, {
                 method: 'POST',
@@ -105,7 +106,7 @@ export default function PendingApprovals() {
         if (confirm(`Are you sure you want to APPROVE ${labName}?`)) {
             try {
                 const token = localStorage.getItem('admin_token')
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+                const baseUrl = getAdminApiBaseUrl()
 
                 const response = await fetch(`${baseUrl}/api/admin/approve-user`, {
                     method: 'POST',
@@ -140,7 +141,7 @@ export default function PendingApprovals() {
         if (confirm(`Are you sure you want to REJECT and DELETE ${labName}? This action cannot be undone.`)) {
             try {
                 const token = localStorage.getItem('admin_token')
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+                const baseUrl = getAdminApiBaseUrl()
 
                 const response = await fetch(`${baseUrl}/api/admin/reject-user`, {
                     method: 'POST',
@@ -213,7 +214,7 @@ export default function PendingApprovals() {
                         {autoApprove ? <Sparkles size={20} /> : <Clock size={20} />}
                     </div>
                     <div>
-                        <div style={{ fontSize: '15px', fontWeight: 800, color: autoApprove ? '#14532d' : '#78350f', fontFamily: "'Syne', sans-serif" }}>
+                        <div style={{ fontSize: '15px', fontWeight: 800, color: autoApprove ? '#14532d' : '#78350f', fontFamily: "'Inter', sans-serif" }}>
                             Auto-Approve Signups: {autoApprove ? 'ON (Instant 7-Day Access)' : 'OFF (Manual Review Required)'}
                         </div>
                         <p style={{ fontSize: '13px', color: autoApprove ? '#166534' : '#92400e', margin: 0, marginTop: '2px' }}>
@@ -251,7 +252,7 @@ export default function PendingApprovals() {
 
             <div className="page-header">
                 <div>
-                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Syne', sans-serif", display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
                         <Clock size={28} color="#f59e0b" /> Pending Approvals
                     </h1>
                     <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>Review and approve new lab registration requests.</p>

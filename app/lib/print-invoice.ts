@@ -56,7 +56,7 @@ export function printInvoiceElement(element: HTMLElement | null, pageTitle = "Me
         <style>
           @page {
             size: auto;
-            margin: 8mm 10mm;
+            margin: 12mm 15mm;
           }
           html, body {
             margin: 0 !important;
@@ -67,12 +67,13 @@ export function printInvoiceElement(element: HTMLElement | null, pageTitle = "Me
             print-color-adjust: exact !important;
             font-family: Arial, "Segoe UI", Roboto, sans-serif !important;
           }
-          .invoice-print-sheet {
+          .invoice-print-sheet, .flipkart-invoice-sheet {
             box-shadow: none !important;
             border: none !important;
             margin: 0 auto !important;
             width: 100% !important;
-            max-width: 794px !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
           }
           .no-print {
             display: none !important;

@@ -22,14 +22,17 @@ import {
     CreditCard, 
     Sparkles,
     CalendarDays,
+    Building2,
     SlidersHorizontal,
     Plus,
     Minus,
     ArrowRight
 } from 'lucide-react'
+import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 export default function ApprovedLabs() {
     const [labs, setLabs] = useState<any[]>([])
+    const [activeTab, setActiveTab] = useState<'admin' | 'b2b' | 'cc'>('admin')
     const [searchTerm, setSearchTerm] = useState('')
     const [isLoading, setIsLoading] = useState(true)
     const [expandedLabId, setExpandedLabId] = useState<number | null>(null)
@@ -51,7 +54,7 @@ export default function ApprovedLabs() {
         setIsLoading(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
 
             const response = await fetch(`${baseUrl}/api/admin/approved-users`, {
                 method: 'GET',
@@ -93,6 +96,20 @@ export default function ApprovedLabs() {
 
     useEffect(() => {
         fetchApprovedLabs()
+
+        const handleGlobalSearch = (e: any) => {
+            setSearchTerm(e.detail || '')
+        }
+        window.addEventListener('admin-global-search', handleGlobalSearch)
+
+        if (typeof window !== 'undefined') {
+            const initialQ = new URLSearchParams(window.location.search).get('q')
+            if (initialQ) setSearchTerm(initialQ)
+        }
+
+        return () => {
+            window.removeEventListener('admin-global-search', handleGlobalSearch)
+        }
     }, [])
 
     const toggleExpand = (id: number) => {
@@ -132,7 +149,7 @@ export default function ApprovedLabs() {
         setIsSavingSub(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
 
             let payload: any = {
                 user_id: subModalLab.id,
@@ -214,7 +231,7 @@ export default function ApprovedLabs() {
         if (confirm(`Are you sure you want to ${actionText} access for ${labName}?`)) {
             try {
                 const token = localStorage.getItem('admin_token');
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+                const baseUrl = getAdminApiBaseUrl()
 
                 const response = await fetch(`${baseUrl}/api/admin/suspend-user`, {
                     method: 'POST',
@@ -247,7 +264,7 @@ export default function ApprovedLabs() {
         if (confirm(`⚠️ WARNING: Are you sure you want to permanently DELETE ${labName}?`)) {
             try {
                 const token = localStorage.getItem('admin_token');
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+                const baseUrl = getAdminApiBaseUrl()
 
                 const response = await fetch(`${baseUrl}/api/admin/reject-user`, {
                     method: 'POST',
@@ -272,22 +289,43 @@ export default function ApprovedLabs() {
         }
     }
 
-    const filteredLabs = labs.filter(lab =>
-        (lab.lab_name && lab.lab_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (lab.email && lab.email.toLowerCase().includes(searchTerm.toLowerCase()))
-    )
+    const adminLabs = labs.filter(l => !l.role || l.role === 'ADMIN')
+    const b2bLabs = labs.filter(l => l.role === 'B2B')
+    const ccLabs = labs.filter(l => l.role === 'COLLECTION_CENTER')
+
+    const currentTabLabs = activeTab === 'admin' ? adminLabs : (activeTab === 'b2b' ? b2bLabs : ccLabs)
+
+    const query = searchTerm.toLowerCase().trim()
+    const filteredLabs = currentTabLabs.filter(lab => {
+        if (!query) return true
+        const labName = (lab.lab_name || '').toLowerCase()
+        const ownerName = (lab.name || '').toLowerCase()
+        const email = (lab.email || '').toLowerCase()
+        const phone = (lab.phone || '').toLowerCase()
+        const parentLab = (lab.parent_lab_name || '').toLowerCase()
+        const parentAdmin = (lab.parent_admin_name || '').toLowerCase()
+        const parentPhone = (lab.parent_admin_phone || '').toLowerCase()
+
+        return labName.includes(query) ||
+               ownerName.includes(query) ||
+               email.includes(query) ||
+               phone.includes(query) ||
+               parentLab.includes(query) ||
+               parentAdmin.includes(query) ||
+               parentPhone.includes(query)
+    })
 
     const [currentPage, setCurrentPage] = useState<number>(1)
     const [itemsPerPage, setItemsPerPage] = useState<number>(10)
 
     useEffect(() => {
         setCurrentPage(1)
-    }, [searchTerm])
+    }, [searchTerm, activeTab])
 
     const totalPages = Math.max(1, Math.ceil(filteredLabs.length / itemsPerPage))
     const paginatedLabs = filteredLabs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
 
-    const formatDate = (dateString: string) => {
+    const formatDate = (dateString?: any) => {
         if (!dateString) return 'N/A'
         const date = new Date(dateString)
         if (isNaN(date.getTime())) return 'N/A'
@@ -297,7 +335,7 @@ export default function ApprovedLabs() {
     // Helper to calculate target expiry for real-time preview in modal
     const getPreviewNewExpiry = () => {
         if (!subModalLab) return 'N/A'
-        const currentExpStr = subModalLab.lab?.plan_expires_at || subModalLab.trial_ends_at
+        const currentExpStr = subModalLab.plan_expires_at || subModalLab.planExpiresAt || subModalLab.lab?.plan_expires_at || subModalLab.lab?.planExpiresAt || subModalLab.trial_ends_at || subModalLab.trialEndsAt
         let baseDate = currentExpStr ? new Date(currentExpStr) : new Date()
         if (isNaN(baseDate.getTime()) || baseDate.getTime() < Date.now()) {
             baseDate = new Date()
@@ -326,7 +364,7 @@ export default function ApprovedLabs() {
     const getPlanBadge = (lab: any) => {
         const labObj = lab.lab || {}
         const planName = labObj.plan_name || labObj.planName || (lab.plan_type ? `${lab.plan_type.toUpperCase()} Plan` : '7-Day Free Trial')
-        const expiresAt = labObj.plan_expires_at || labObj.planExpiresAt || lab.trial_ends_at
+        const expiresAt = lab.plan_expires_at || lab.planExpiresAt || labObj.plan_expires_at || labObj.planExpiresAt || lab.trial_ends_at || lab.trialEndsAt
         const status = (labObj.plan_status || lab.status || '').toLowerCase()
 
         let isExpired = false
@@ -380,7 +418,7 @@ export default function ApprovedLabs() {
         <div className="approved-container animate-fade-in">
             <div className="page-header">
                 <div>
-                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Syne', sans-serif", display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", display: 'flex', alignItems: 'center', gap: 10 }}>
                         <CheckCircle size={28} color="#10b981" /> Approved Labs & Subscriptions
                     </h1>
                     <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>
@@ -401,12 +439,45 @@ export default function ApprovedLabs() {
                 </div>
             </div>
 
+            {/* 3 Portal Categories Tabs */}
+            <div className="portal-tabs-bar">
+                <button
+                    type="button"
+                    className={`portal-tab-btn ${activeTab === 'admin' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('admin')}
+                >
+                    <Building size={16} />
+                    <span>Lab Admins</span>
+                    <span className="tab-count-pill">{adminLabs.length}</span>
+                </button>
+
+                <button
+                    type="button"
+                    className={`portal-tab-btn ${activeTab === 'b2b' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('b2b')}
+                >
+                    <Building2 size={16} />
+                    <span>B2B Partners</span>
+                    <span className="tab-count-pill">{b2bLabs.length}</span>
+                </button>
+
+                <button
+                    type="button"
+                    className={`portal-tab-btn ${activeTab === 'cc' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('cc')}
+                >
+                    <Users size={16} />
+                    <span>Collection Centers (CC)</span>
+                    <span className="tab-count-pill">{ccLabs.length}</span>
+                </button>
+            </div>
+
             <div className="table-card">
                 <div className="table-responsive">
                     <table className="custom-table">
                         <thead>
                             <tr>
-                                <th>Lab Details</th>
+                                <th>{activeTab === 'admin' ? 'Lab Details' : (activeTab === 'b2b' ? 'B2B Partner Details' : 'Collection Center Details')}</th>
                                 <th>Contact Info</th>
                                 <th>Subscription Plan</th>
                                 <th>Status</th>
@@ -439,12 +510,24 @@ export default function ApprovedLabs() {
                                             <tr className={isExpanded ? 'row-expanded' : ''}>
                                                 <td>
                                                     <div className="lab-cell">
-                                                        <div className="lab-avatar-square" style={{ background: isSuspended ? '#fef2f2' : '#eff6ff' }}>
-                                                            <Building size={20} color={isSuspended ? '#ef4444' : '#3b82f6'} />
+                                                        <div className="lab-avatar-square" style={{ background: isSuspended ? '#fef2f2' : (activeTab === 'b2b' ? '#f5f3ff' : (activeTab === 'cc' ? '#ecfdf5' : '#eff6ff')) }}>
+                                                            {activeTab === 'b2b' ? (
+                                                                <Building2 size={20} color={isSuspended ? '#ef4444' : '#7c3aed'} />
+                                                            ) : activeTab === 'cc' ? (
+                                                                <Users size={20} color={isSuspended ? '#ef4444' : '#059669'} />
+                                                            ) : (
+                                                                <Building size={20} color={isSuspended ? '#ef4444' : '#3b82f6'} />
+                                                            )}
                                                         </div>
                                                         <div>
                                                             <div className="lab-name-text">{lab.lab_name || 'Unnamed Lab'}</div>
                                                             <div className="lab-contact-name">Contact: {lab.name || 'N/A'}</div>
+                                                            {lab.parent_lab_name && (
+                                                                <div className="parent-lab-pill" title={`Parent Lab: ${lab.parent_lab_name} (Admin: ${lab.parent_admin_name || 'N/A'})`}>
+                                                                    <Building2 size={12} />
+                                                                    <span>Central Lab: <strong>{lab.parent_lab_name}</strong></span>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </td>
@@ -523,16 +606,30 @@ export default function ApprovedLabs() {
                                                 <tr className="expansion-row">
                                                     <td colSpan={6}>
                                                         <div className="expanded-card">
-                                                            <h4 className="expanded-title">Laboratory & Subscription Details</h4>
+                                                            <h4 className="expanded-title">
+                                                                {activeTab === 'admin' ? 'Laboratory & Subscription Details' : (activeTab === 'b2b' ? 'B2B Partner & Central Lab Details' : 'Collection Center & Central Lab Details')}
+                                                            </h4>
                                                             <div className="expanded-grid">
                                                                 <div className="detail-box">
-                                                                    <span className="detail-label">Lab Name</span>
+                                                                    <span className="detail-label">{activeTab === 'admin' ? 'Lab Name' : (activeTab === 'b2b' ? 'B2B Partner Name' : 'Collection Center Name')}</span>
                                                                     <span className="detail-value">{lab.lab_name || 'N/A'}</span>
                                                                 </div>
                                                                 <div className="detail-box">
-                                                                    <span className="detail-label">Doctor / Lab Owner</span>
+                                                                    <span className="detail-label">Doctor / Contact Person</span>
                                                                     <span className="detail-value">{lab.name || 'N/A'}</span>
                                                                 </div>
+                                                                {lab.parent_lab_name && (
+                                                                    <>
+                                                                        <div className="detail-box parent-highlight">
+                                                                            <span className="detail-label">Parent Central Lab</span>
+                                                                            <span className="detail-value" style={{ fontWeight: 700, color: '#1e40af' }}>{lab.parent_lab_name}</span>
+                                                                        </div>
+                                                                        <div className="detail-box parent-highlight">
+                                                                            <span className="detail-label">Parent Lab Admin Contact</span>
+                                                                            <span className="detail-value">{lab.parent_admin_name || 'N/A'} {lab.parent_admin_phone ? `(${lab.parent_admin_phone})` : ''}</span>
+                                                                        </div>
+                                                                    </>
+                                                                )}
                                                                 <div className="detail-box">
                                                                     <span className="detail-label">Email Address</span>
                                                                     <span className="detail-value">{lab.email}</span>
@@ -543,11 +640,13 @@ export default function ApprovedLabs() {
                                                                 </div>
                                                                 <div className="detail-box">
                                                                     <span className="detail-label">Current Plan</span>
-                                                                    <span className="detail-value">{lab.lab?.plan_name || '7-Day Free Trial'}</span>
+                                                                    <span className="detail-value">{lab.lab?.plan_name || lab.lab?.planName || '7-Day Free Trial'}</span>
                                                                 </div>
                                                                 <div className="detail-box">
                                                                     <span className="detail-label">Expiry Date</span>
-                                                                    <span className="detail-value">{formatDate(lab.lab?.plan_expires_at || lab.trial_ends_at)}</span>
+                                                                    <span className="detail-value" style={{ color: '#0f172a', fontWeight: 600 }}>
+                                                                        {formatDate(lab.plan_expires_at || lab.planExpiresAt || lab.lab?.plan_expires_at || lab.lab?.planExpiresAt || lab.trial_ends_at || lab.trialEndsAt)}
+                                                                    </span>
                                                                 </div>
                                                                 <div className="detail-box">
                                                                     <span className="detail-label">Account Status</span>
@@ -992,12 +1091,78 @@ export default function ApprovedLabs() {
 
             <style dangerouslySetInnerHTML={{
                 __html: `
-        .approved-container { display: flex; flex-direction: column; gap: 24px; }
+        .approved-container { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 100%; overflow-x: hidden; }
         .page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
         .header-actions { display: flex; align-items: center; gap: 12px; }
         .local-search { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cbd5e1; padding: 10px 16px; border-radius: 12px; width: 300px; }
         .local-search input { border: none; outline: none; width: 100%; font-size: 14px; color: #1e293b; }
         
+        .portal-tabs-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            padding: 6px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            width: fit-content;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        .portal-tab-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .portal-tab-btn:hover {
+            color: #1e293b;
+            background: #f8fafc;
+        }
+        .portal-tab-btn.active {
+            background: #eff6ff;
+            color: #2563eb;
+            font-weight: 700;
+            box-shadow: 0 1px 3px rgba(37, 99, 235, 0.12);
+        }
+        .tab-count-pill {
+            padding: 2px 7px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .portal-tab-btn.active .tab-count-pill {
+            background: #2563eb;
+            color: #ffffff;
+        }
+        .parent-lab-pill {
+            margin-top: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            border: 1px solid #e2e8f0;
+        }
+        .parent-highlight {
+            background: #eff6ff !important;
+            border-color: #bfdbfe !important;
+        }
+
         .table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); overflow: hidden; }
         .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
         .custom-table { width: 100%; border-collapse: collapse; text-align: left; min-width: 750px; }

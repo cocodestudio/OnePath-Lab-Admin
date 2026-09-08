@@ -1,6 +1,7 @@
 'use client'
 import React, { useEffect, useState } from 'react'
 import { Building, Hourglass, CheckCircle, TrendingUp } from 'lucide-react'
+import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 export default function DashboardOverview() {
     const [stats, setStats] = useState({
@@ -15,7 +16,7 @@ export default function DashboardOverview() {
         const fetchStats = async () => {
             try {
                 const token = localStorage.getItem('admin_token')
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+                const baseUrl = getAdminApiBaseUrl()
 
                 const [pendingRes, approvedRes] = await Promise.all([
                     fetch(`${baseUrl}/api/admin/pending-users`, {
@@ -62,7 +63,7 @@ export default function DashboardOverview() {
     return (
         <div className="overview-container animate-fade-in">
             <div style={{ marginBottom: 32 }}>
-                <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Syne', sans-serif" }}>
+                <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em' }}>
                     System Overview
                 </h1>
                 <p style={{ color: '#64748b', fontSize: 15 }}>Welcome back! Here is what's happening across OnePath Lab today.</p>
@@ -101,7 +102,7 @@ export default function DashboardOverview() {
         .stat-icon-wrap { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .stat-info { display: flex; flex-direction: column; gap: 4px; }
         .stat-label { font-size: 13px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
-        .stat-value { font-size: 28px; font-weight: 800; color: #0f172a; font-family: 'Syne', sans-serif; line-height: 1; }
+        .stat-value { font-size: 28px; font-weight: 800; color: #0f172a; font-family: 'Inter', sans-serif; line-height: 1; letter-spacing: -0.02em; }
         .quick-actions-box { background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 60px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
         .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }

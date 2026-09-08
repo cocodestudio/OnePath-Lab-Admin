@@ -18,10 +18,12 @@ import {
     ShieldCheck,
     FileSpreadsheet,
     Hash,
-    Sparkles
+    Sparkles,
+    FileText
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { SubscriptionTaxInvoiceSheet } from '@/app/components/subscription-tax-invoice'
+import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 interface LabInvoice {
     id: number | string
@@ -80,7 +82,7 @@ export default function AdminInvoicesPage() {
         setIsLoading(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
 
             const queryParams = new URLSearchParams({
                 page: String(page),
@@ -204,7 +206,7 @@ export default function AdminInvoicesPage() {
 
             {/* Metrics Grid */}
             <div className="metrics-grid">
-                {/* Card 1: Total Sale (Cumulative value of plans selected by registered labs) */}
+                {/* Card 1: Total Sale (Realized subscription revenue from paid plans) */}
                 <div className="metric-card">
                     <div className="metric-icon-wrap" style={{ background: '#ecfdf5', color: '#059669' }}>
                         <TrendingUp size={22} />
@@ -212,23 +214,11 @@ export default function AdminInvoicesPage() {
                     <div className="metric-content">
                         <span className="metric-label">Total Sale</span>
                         <h3 className="metric-value">{formatCurrency(summary.total_sale)}</h3>
-                        <p className="metric-sub">Cumulative plan value of registered labs</p>
+                        <p className="metric-sub">Realized subscription revenue from paid plans</p>
                     </div>
                 </div>
 
-                {/* Card 2: Total Revenue (Actual realized sales with 18% GST from paid invoices) */}
-                <div className="metric-card">
-                    <div className="metric-icon-wrap" style={{ background: '#eff6ff', color: '#2563eb' }}>
-                        <Receipt size={22} />
-                    </div>
-                    <div className="metric-content">
-                        <span className="metric-label">Total Revenue</span>
-                        <h3 className="metric-value">{formatCurrency(summary.total_revenue)}</h3>
-                        <p className="metric-sub">Actual sales with GST from paid invoices</p>
-                    </div>
-                </div>
-
-                {/* Card 3: Total GST Collected (18%) */}
+                {/* Card 2: Total GST Collected (18%) */}
                 <div className="metric-card">
                     <div className="metric-icon-wrap" style={{ background: '#fdf4ff', color: '#9333ea' }}>
                         <Sparkles size={22} />
@@ -240,7 +230,7 @@ export default function AdminInvoicesPage() {
                     </div>
                 </div>
 
-                {/* Card 4: Total Tax Invoices */}
+                {/* Card 3: Total Tax Invoices */}
                 <div className="metric-card">
                     <div className="metric-icon-wrap" style={{ background: '#fffbeb', color: '#d97706' }}>
                         <Hash size={22} />
@@ -331,12 +321,22 @@ export default function AdminInvoicesPage() {
                                     return (
                                         <tr key={inv.id}>
                                             <td>
-                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                                    <span className="font-mono" style={{ fontWeight: 700, color: '#0f172a', fontSize: '13px' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <div style={{
+                                                        width: 28,
+                                                        height: 28,
+                                                        borderRadius: 6,
+                                                        background: '#eff6ff',
+                                                        color: '#2563eb',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        flexShrink: 0
+                                                    }}>
+                                                        <FileText size={15} />
+                                                    </div>
+                                                    <span className="font-mono" style={{ fontWeight: 700, color: '#0f172a', fontSize: '13px', letterSpacing: '0.02em' }}>
                                                         {inv.invoice_number || `CCS/2026-27/${inv.id}`}
-                                                    </span>
-                                                    <span className="order-id-badge font-mono">
-                                                        {orderId}
                                                     </span>
                                                 </div>
                                             </td>
@@ -524,9 +524,24 @@ export default function AdminInvoicesPage() {
 
             <style>{`
                 .invoices-page-container {
-                    padding: 28px;
-                    max-width: 1400px;
+                    padding: 28px 48px;
+                    max-width: 1480px;
                     margin: 0 auto;
+                    width: 100%;
+                    overflow-x: hidden;
+                    box-sizing: border-box;
+                }
+
+                @media (max-width: 1024px) {
+                    .invoices-page-container {
+                        padding: 20px 24px;
+                    }
+                }
+
+                @media (max-width: 640px) {
+                    .invoices-page-container {
+                        padding: 16px 12px;
+                    }
                 }
 
                 .page-header {
@@ -919,15 +934,18 @@ export default function AdminInvoicesPage() {
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    padding: 20px;
+                    padding: 24px 32px;
+                    box-sizing: border-box;
                 }
 
                 .invoice-modal-dialog {
                     background: #ffffff;
                     border-radius: 20px;
                     width: 100%;
-                    max-width: 900px;
+                    max-width: 920px;
                     max-height: 90vh;
+                    margin: 0 auto;
+                    box-sizing: border-box;
                     display: flex;
                     flex-direction: column;
                     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);

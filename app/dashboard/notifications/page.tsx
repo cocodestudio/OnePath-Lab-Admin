@@ -1,6 +1,7 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 import { Bell, Send, CheckCircle2, AlertTriangle, LifeBuoy, Users, Radio, Loader2, Sparkles, Megaphone } from 'lucide-react'
+import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 export default function BroadcastNotifications() {
     const [title, setTitle] = useState('')
@@ -20,7 +21,7 @@ export default function BroadcastNotifications() {
     const fetchApprovedLabs = async () => {
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
             const res = await fetch(`${baseUrl}/api/admin/approved-users`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -51,7 +52,7 @@ export default function BroadcastNotifications() {
 
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.onepathlab.com'
+            const baseUrl = getAdminApiBaseUrl()
             const payload: any = {
                 title: title.trim(),
                 message: message.trim(),
@@ -90,7 +91,7 @@ export default function BroadcastNotifications() {
     return (
         <div className="notifications-container animate-fade-in" style={{ padding: '24px 32px' }}>
             <div className="page-header" style={{ marginBottom: 24 }}>
-                <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Syne', sans-serif", display: 'flex', alignItems: 'center', gap: 10 }}>
+                <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
                     <Megaphone size={28} color="#2563eb" /> Broadcast Notifications
                 </h1>
                 <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>
