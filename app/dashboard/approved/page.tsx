@@ -194,7 +194,7 @@ export default function ApprovedLabs() {
                     ...l,
                     trial_ends_at: data.user?.trial_ends_at || l.trial_ends_at,
                     lab: data.user?.lab || l.lab,
-                    status: 'active'
+                    status: data.user?.status || (data.user?.lab?.plan_status === 'Expired' ? 'expired' : l.status)
                 } : l))
                 setSubModalLab(null)
             } else {
@@ -327,15 +327,26 @@ export default function ApprovedLabs() {
         const labObj = lab.lab || {}
         const planName = labObj.plan_name || labObj.planName || (lab.plan_type ? `${lab.plan_type.toUpperCase()} Plan` : '7-Day Free Trial')
         const expiresAt = labObj.plan_expires_at || labObj.planExpiresAt || lab.trial_ends_at
+        const status = (labObj.plan_status || lab.status || '').toLowerCase()
 
         let isExpired = false
         let daysLeft = 0
 
+        if (status === 'expired' || status === 'suspended') {
+            isExpired = true
+        }
+
         if (expiresAt) {
-            const expMs = new Date(expiresAt).getTime()
-            const nowMs = Date.now()
-            daysLeft = Math.ceil((expMs - nowMs) / (1000 * 60 * 60 * 24))
-            if (daysLeft <= 0) isExpired = true
+            const today = new Date()
+            today.setHours(0, 0, 0, 0)
+            const expDate = new Date(expiresAt)
+            expDate.setHours(0, 0, 0, 0)
+            if (expDate.getTime() <= today.getTime()) {
+                isExpired = true
+                daysLeft = 0
+            } else {
+                daysLeft = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+            }
         }
 
         if (isExpired) {
