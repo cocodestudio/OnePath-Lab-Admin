@@ -105,7 +105,7 @@ export default function ApprovedLabs() {
         setPlanType('1year')
         setPaymentRef('')
         setCustomDays(30)
-        setCustomPrice(4999)
+        setCustomPrice(5999)
 
         const currentExp = lab.lab?.plan_expires_at || lab.trial_ends_at
         if (currentExp) {
@@ -157,11 +157,11 @@ export default function ApprovedLabs() {
                 payload.price = customPrice || 0
             } else {
                 // Preset plans
-                let price = 4999
+                let price = 5999
                 let durationDays = 365
 
                 if (planType === '6month') {
-                    price = 2499
+                    price = 3999
                     durationDays = 180
                 } else if (planType === 'trial_7') {
                     price = 0
@@ -731,24 +731,24 @@ export default function ApprovedLabs() {
                                     <div className="plans-grid">
                                         {/* 1 Year Plan */}
                                         <div
-                                            onClick={() => { setPlanType('1year'); setCustomPrice(4999); }}
+                                            onClick={() => { setPlanType('1year'); setCustomPrice(5999); }}
                                             className={`plan-card ${planType === '1year' ? 'selected' : ''}`}
                                         >
                                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                                 <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>1 Year Enterprise</div>
                                                 <span className="mini-badge" style={{ background: '#dbeafe', color: '#1d4ed8' }}>Best Value</span>
                                             </div>
-                                            <div style={{ fontSize: '18px', fontWeight: 900, color: '#2563eb', marginTop: '6px' }}>₹4,999</div>
+                                            <div style={{ fontSize: '18px', fontWeight: 900, color: '#2563eb', marginTop: '6px' }}>₹5,999</div>
                                             <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>+365 Days Access</div>
                                         </div>
 
                                         {/* 6 Months Plan */}
                                         <div
-                                            onClick={() => { setPlanType('6month'); setCustomPrice(2499); }}
+                                            onClick={() => { setPlanType('6month'); setCustomPrice(3999); }}
                                             className={`plan-card ${planType === '6month' ? 'selected' : ''}`}
                                         >
                                             <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>6 Months Standard</div>
-                                            <div style={{ fontSize: '18px', fontWeight: 900, color: '#2563eb', marginTop: '6px' }}>₹2,499</div>
+                                            <div style={{ fontSize: '18px', fontWeight: 900, color: '#2563eb', marginTop: '6px' }}>₹3,999</div>
                                             <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>+180 Days Access</div>
                                         </div>
 
@@ -870,7 +870,7 @@ export default function ApprovedLabs() {
                                             min="0"
                                             value={customPrice}
                                             onChange={(e) => setCustomPrice(parseFloat(e.target.value) || 0)}
-                                            placeholder="e.g. 0 for free trial adjustment or 4999"
+                                            placeholder="e.g. 0 for free trial adjustment or 5999"
                                             style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '14px' }}
                                         />
                                     </div>
