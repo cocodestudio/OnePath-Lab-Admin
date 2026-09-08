@@ -30,11 +30,14 @@ import {
 } from 'lucide-react'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 
+// Module-level in-memory cache for instant 0ms transitions
+let memoryApprovedLabsCache: any[] | null = null
+
 export default function ApprovedLabs() {
-    const [labs, setLabs] = useState<any[]>([])
+    const [labs, setLabs] = useState<any[]>(() => memoryApprovedLabsCache || [])
     const [activeTab, setActiveTab] = useState<'admin' | 'b2b' | 'cc'>('admin')
     const [searchTerm, setSearchTerm] = useState('')
-    const [isLoading, setIsLoading] = useState(true)
+    const [isLoading, setIsLoading] = useState<boolean>(() => !memoryApprovedLabsCache)
     const [expandedLabId, setExpandedLabId] = useState<number | null>(null)
     
     // Subscription Modal State
@@ -50,8 +53,10 @@ export default function ApprovedLabs() {
 
     const router = useRouter()
 
-    const fetchApprovedLabs = async () => {
-        setIsLoading(true)
+    const fetchApprovedLabs = async (silent = false) => {
+        if (!silent && !memoryApprovedLabsCache) {
+            setIsLoading(true)
+        }
         try {
             const token = localStorage.getItem('admin_token')
             const baseUrl = getAdminApiBaseUrl()
@@ -76,7 +81,7 @@ export default function ApprovedLabs() {
             }
 
             const data = await response.json()
-            if (response.ok) {
+            if (response.ok && Array.isArray(data)) {
                 const formattedData = data.map((lab: any) => ({
                     ...lab,
                     lab_name: lab.lab_name || lab.labName || lab.lab?.name || lab.lab?.centre_name || lab.lab?.centreName || 'Diagnostic Laboratory',
@@ -85,6 +90,7 @@ export default function ApprovedLabs() {
                     createdAt: lab.created_at || lab.createdAt || lab.lab?.created_at || lab.lab?.createdAt || '',
                     status: lab.status || 'active'
                 }))
+                memoryApprovedLabsCache = formattedData
                 setLabs(formattedData)
             }
         } catch (error) {
@@ -95,7 +101,8 @@ export default function ApprovedLabs() {
     }
 
     useEffect(() => {
-        fetchApprovedLabs()
+        // If cached, fetch silently in background (SWR pattern)
+        fetchApprovedLabs(!!memoryApprovedLabsCache)
 
         const handleGlobalSearch = (e: any) => {
             setSearchTerm(e.detail || '')
@@ -207,12 +214,18 @@ export default function ApprovedLabs() {
 
             if (res.ok) {
                 alert(data.message || 'Subscription updated successfully!')
-                setLabs(labs.map(l => l.id === subModalLab.id ? {
+                const newPlanExpiresAt = data.user?.lab?.plan_expires_at || data.user?.plan_expires_at || data.user?.trial_ends_at;
+                const updatedLabs = labs.map(l => l.id === subModalLab.id ? {
                     ...l,
                     trial_ends_at: data.user?.trial_ends_at || l.trial_ends_at,
+                    trialEndsAt: data.user?.trial_ends_at || l.trialEndsAt,
                     lab: data.user?.lab || l.lab,
+                    plan_expires_at: newPlanExpiresAt || l.plan_expires_at,
+                    planExpiresAt: newPlanExpiresAt || l.planExpiresAt,
                     status: data.user?.status || (data.user?.lab?.plan_status === 'Expired' ? 'expired' : l.status)
-                } : l))
+                } : l)
+                setLabs(updatedLabs)
+                memoryApprovedLabsCache = updatedLabs
                 setSubModalLab(null)
             } else {
                 alert('Failed to update subscription: ' + (data.message || res.status))
@@ -244,11 +257,13 @@ export default function ApprovedLabs() {
                 });
 
                 if (response.ok) {
-                    setLabs(labs.map(lab => lab.id === id ? { 
+                    const updatedLabs = labs.map(lab => lab.id === id ? { 
                         ...lab, 
                         status: isSuspending ? 'suspended' : 'active',
                         lab: lab.lab ? { ...lab.lab, plan_status: isSuspending ? 'Suspended' : 'Active' } : lab.lab
-                    } : lab));
+                    } : lab);
+                    setLabs(updatedLabs);
+                    memoryApprovedLabsCache = updatedLabs;
                     alert(`${labName} status updated successfully.`);
                 } else {
                     alert('Action failed. Status code: ' + response.status);
@@ -277,7 +292,9 @@ export default function ApprovedLabs() {
                 });
 
                 if (response.ok) {
-                    setLabs(labs.filter(lab => lab.id !== id));
+                    const updatedLabs = labs.filter(lab => lab.id !== id);
+                    setLabs(updatedLabs);
+                    memoryApprovedLabsCache = updatedLabs;
                     if (expandedLabId === id) setExpandedLabId(null);
                     alert(`${labName} deleted successfully.`);
                 } else {
@@ -328,7 +345,7 @@ export default function ApprovedLabs() {
     const formatDate = (dateString?: any) => {
         if (!dateString) return 'N/A'
         const date = new Date(dateString)
-        if (isNaN(date.getTime())) return 'N/A'
+        if (isNaN(date.getTime()) || date.getFullYear() <= 1970) return 'N/A'
         return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     }
 
@@ -477,22 +494,51 @@ export default function ApprovedLabs() {
                     <table className="custom-table">
                         <thead>
                             <tr>
-                                <th>{activeTab === 'admin' ? 'Lab Details' : (activeTab === 'b2b' ? 'B2B Partner Details' : 'Collection Center Details')}</th>
-                                <th>Contact Info</th>
-                                <th>Subscription Plan</th>
-                                <th>Status</th>
-                                <th>Registered</th>
-                                <th style={{ textAlign: 'right' }}>Actions</th>
+                                <th style={{ width: '28%' }}>{activeTab === 'admin' ? 'Lab Details' : (activeTab === 'b2b' ? 'B2B Partner Details' : 'Collection Center Details')}</th>
+                                <th style={{ width: '21%' }}>Contact Info</th>
+                                <th style={{ width: '18%' }}>Subscription Plan</th>
+                                <th style={{ width: '9%' }}>Status</th>
+                                <th style={{ width: '10%' }}>Registered</th>
+                                <th style={{ width: '14%', textAlign: 'right' }}>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {isLoading ? (
-                                <tr>
-                                    <td colSpan={6} style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
-                                        <div className="spinner" style={{ margin: '0 auto', borderColor: '#3b82f6', borderRightColor: 'transparent' }}></div>
-                                        <div style={{ marginTop: 10 }}>Loading approved laboratories...</div>
-                                    </td>
-                                </tr>
+                            {isLoading && labs.length === 0 ? (
+                                [...Array(5)].map((_, idx) => (
+                                    <tr key={idx} className="skeleton-row">
+                                        <td>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                                <div className="skeleton-shimmer" style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0 }}></div>
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                                    <div className="skeleton-shimmer" style={{ width: 140, height: 14, borderRadius: 4 }}></div>
+                                                    <div className="skeleton-shimmer" style={{ width: 90, height: 10, borderRadius: 4 }}></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                                                <div className="skeleton-shimmer" style={{ width: 130, height: 12, borderRadius: 4 }}></div>
+                                                <div className="skeleton-shimmer" style={{ width: 85, height: 10, borderRadius: 4 }}></div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div className="skeleton-shimmer" style={{ width: 100, height: 22, borderRadius: 12 }}></div>
+                                        </td>
+                                        <td>
+                                            <div className="skeleton-shimmer" style={{ width: 55, height: 20, borderRadius: 10 }}></div>
+                                        </td>
+                                        <td>
+                                            <div className="skeleton-shimmer" style={{ width: 75, height: 12, borderRadius: 4 }}></div>
+                                        </td>
+                                        <td style={{ textAlign: 'right' }}>
+                                            <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+                                                <div className="skeleton-shimmer" style={{ width: 44, height: 28, borderRadius: 8 }}></div>
+                                                <div className="skeleton-shimmer" style={{ width: 28, height: 28, borderRadius: 8 }}></div>
+                                                <div className="skeleton-shimmer" style={{ width: 58, height: 28, borderRadius: 8 }}></div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
                             ) : filteredLabs.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} style={{ textAlign: 'center', padding: '48px 20px', color: '#64748b' }}>
@@ -512,11 +558,11 @@ export default function ApprovedLabs() {
                                                     <div className="lab-cell">
                                                         <div className="lab-avatar-square" style={{ background: isSuspended ? '#fef2f2' : (activeTab === 'b2b' ? '#f5f3ff' : (activeTab === 'cc' ? '#ecfdf5' : '#eff6ff')) }}>
                                                             {activeTab === 'b2b' ? (
-                                                                <Building2 size={20} color={isSuspended ? '#ef4444' : '#7c3aed'} />
+                                                                <Building2 size={18} color={isSuspended ? '#ef4444' : '#7c3aed'} />
                                                             ) : activeTab === 'cc' ? (
-                                                                <Users size={20} color={isSuspended ? '#ef4444' : '#059669'} />
+                                                                <Users size={18} color={isSuspended ? '#ef4444' : '#059669'} />
                                                             ) : (
-                                                                <Building size={20} color={isSuspended ? '#ef4444' : '#3b82f6'} />
+                                                                <Building size={18} color={isSuspended ? '#ef4444' : '#3b82f6'} />
                                                             )}
                                                         </div>
                                                         <div>
@@ -535,11 +581,11 @@ export default function ApprovedLabs() {
                                                 <td>
                                                     <div className="info-stack">
                                                         <div className="info-item">
-                                                            <Mail size={14} color="#64748b" />
-                                                            <span>{lab.email}</span>
+                                                            <Mail size={13} color="#64748b" />
+                                                            <span style={{ maxWidth: '170px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={lab.email}>{lab.email}</span>
                                                         </div>
                                                         <div className="info-item">
-                                                            <Phone size={14} color="#64748b" />
+                                                            <Phone size={13} color="#64748b" />
                                                             <span>{lab.phone || 'N/A'}</span>
                                                         </div>
                                                     </div>
@@ -557,7 +603,7 @@ export default function ApprovedLabs() {
 
                                                 <td>
                                                     <div className="date-cell">
-                                                        <Calendar size={14} color="#64748b" />
+                                                        <Calendar size={13} color="#64748b" />
                                                         <span>{formatDate(lab.created_at)}</span>
                                                     </div>
                                                 </td>
@@ -565,21 +611,20 @@ export default function ApprovedLabs() {
                                                 <td>
                                                     <div className="action-buttons-cell">
                                                         <button
-                                                            className="btn-action"
-                                                            style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}
+                                                            className="btn-action btn-plan"
                                                             onClick={() => handleOpenSubModal(lab)}
                                                             title="Manage Subscription / Adjust Expiry"
                                                         >
-                                                            <Crown size={15} color="#d97706" />
-                                                            <span>Manage Plan</span>
+                                                            <Crown size={13} color="#d97706" />
+                                                            <span>Plan</span>
                                                         </button>
 
                                                         <button
                                                             className="btn-action btn-view"
                                                             onClick={() => toggleExpand(lab.id)}
-                                                            title="View Details"
+                                                            title={isExpanded ? "Collapse Details" : "View Details"}
                                                         >
-                                                            {isExpanded ? <ChevronUp size={16} /> : <Eye size={16} />}
+                                                            {isExpanded ? <ChevronUp size={14} /> : <Eye size={14} />}
                                                         </button>
 
                                                         <button
@@ -587,7 +632,7 @@ export default function ApprovedLabs() {
                                                             onClick={() => handleToggleSuspend(lab.id, lab.lab_name, lab.status)}
                                                             title={isSuspended ? "Reactivate Lab Access" : "Suspend Lab Access"}
                                                         >
-                                                            {isSuspended ? <PlayCircle size={15} /> : <Ban size={15} />}
+                                                            {isSuspended ? <PlayCircle size={13} /> : <Ban size={13} />}
                                                             <span>{isSuspended ? 'Reactivate' : 'Suspend'}</span>
                                                         </button>
 
@@ -596,7 +641,7 @@ export default function ApprovedLabs() {
                                                             onClick={() => handleDelete(lab.id, lab.lab_name)}
                                                             title="Delete Lab"
                                                         >
-                                                            <Trash2 size={15} />
+                                                            <Trash2 size={13} />
                                                         </button>
                                                     </div>
                                                 </td>
@@ -1163,28 +1208,30 @@ export default function ApprovedLabs() {
             border-color: #bfdbfe !important;
         }
 
-        .table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); overflow: hidden; }
-        .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        .custom-table { width: 100%; border-collapse: collapse; text-align: left; min-width: 750px; }
-        .custom-table th { background: #f8fafc; padding: 16px 20px; font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0; }
-        .custom-table td { padding: 16px 20px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); overflow: hidden; width: 100%; }
+        .table-responsive { width: 100%; overflow-x: hidden; }
+        .custom-table { width: 100%; border-collapse: collapse; text-align: left; table-layout: auto; }
+        .custom-table th { background: #f8fafc; padding: 12px 14px; font-size: 11.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e2e8f0; }
+        .custom-table td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
         
-        .lab-cell { display: flex; align-items: center; gap: 12px; }
-        .lab-avatar-square { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .lab-name-text { font-weight: 700; color: #0f172a; font-size: 15px; }
-        .lab-contact-name { font-size: 13px; color: #64748b; margin-top: 2px; }
+        .lab-cell { display: flex; align-items: center; gap: 10px; }
+        .lab-avatar-square { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .lab-name-text { font-weight: 700; color: #0f172a; font-size: 13.5px; line-height: 1.3; }
+        .lab-contact-name { font-size: 12px; color: #64748b; margin-top: 2px; }
         
-        .info-stack { display: flex; flex-direction: column; gap: 4px; }
-        .info-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #334155; }
+        .info-stack { display: flex; flex-direction: column; gap: 3px; }
+        .info-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #334155; }
         
-        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; white-space: nowrap; }
+        .badge { padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; white-space: nowrap; }
         .badge-active { background: #ecfdf5; color: #059669; }
         .badge-suspended { background: #fef2f2; color: #dc2626; }
         
-        .date-cell { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; white-space: nowrap; }
+        .date-cell { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #64748b; white-space: nowrap; }
         
-        .action-buttons-cell { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-        .btn-action { display: flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; }
+        .action-buttons-cell { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+        .btn-action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 9px; border-radius: 8px; font-size: 12px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; }
+        .btn-plan { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .btn-plan:hover { background: #fde68a; }
         .btn-view { background: #f1f5f9; color: #475569; }
         .btn-view:hover { background: #e2e8f0; color: #0f172a; }
         .btn-suspend { background: #fff1f2; color: #e11d48; border: 1px solid #ffe4e6; }
@@ -1193,6 +1240,16 @@ export default function ApprovedLabs() {
         .btn-unsuspend:hover { background: #16a34a; color: #fff; }
         .btn-delete { background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; }
         .btn-delete:hover { background: #ef4444; color: #fff; border-color: #ef4444; }
+
+        .skeleton-shimmer {
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
         
         .row-expanded { background: #f8fafc; }
         .expansion-row td { padding: 0 !important; background: #f8fafc; }

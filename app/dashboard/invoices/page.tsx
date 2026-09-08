@@ -63,23 +63,34 @@ interface LabInvoice {
     }
 }
 
+// Module-level in-memory cache for instant 0ms transition
+let memoryInvoicesCache: {
+    invoices: LabInvoice[]
+    summary: { total_sale: number; total_revenue: number; total_gst: number; total_count: number }
+    totalItems: number
+    totalPages: number
+    lastSearch: string
+} | null = null
+
 export default function AdminInvoicesPage() {
-    const [invoices, setInvoices] = useState<LabInvoice[]>([])
-    const [summary, setSummary] = useState({ total_sale: 0, total_revenue: 0, total_gst: 0, total_count: 0 })
+    const [invoices, setInvoices] = useState<LabInvoice[]>(() => memoryInvoicesCache?.invoices || [])
+    const [summary, setSummary] = useState(() => memoryInvoicesCache?.summary || { total_sale: 0, total_revenue: 0, total_gst: 0, total_count: 0 })
     const [searchTerm, setSearchTerm] = useState('')
-    const [isLoading, setIsLoading] = useState(true)
+    const [isLoading, setIsLoading] = useState<boolean>(() => !memoryInvoicesCache)
     const [currentPage, setCurrentPage] = useState(1)
     const [itemsPerPage, setItemsPerPage] = useState(15)
-    const [totalPages, setTotalPages] = useState(1)
-    const [totalItems, setTotalItems] = useState(0)
+    const [totalPages, setTotalPages] = useState(() => memoryInvoicesCache?.totalPages || 1)
+    const [totalItems, setTotalItems] = useState(() => memoryInvoicesCache?.totalItems || 0)
 
     // Modal state for selected invoice
     const [selectedInvoice, setSelectedInvoice] = useState<LabInvoice | null>(null)
 
     const router = useRouter()
 
-    const fetchInvoices = async (page = currentPage, search = searchTerm, perPage = itemsPerPage) => {
-        setIsLoading(true)
+    const fetchInvoices = async (page = currentPage, search = searchTerm, perPage = itemsPerPage, silent = false) => {
+        if (!silent && !memoryInvoicesCache) {
+            setIsLoading(true)
+        }
         try {
             const token = localStorage.getItem('admin_token')
             const baseUrl = getAdminApiBaseUrl()
@@ -109,24 +120,46 @@ export default function AdminInvoicesPage() {
             if (response.ok) {
                 const data = await response.json()
                 const paginated = data.invoices || data.data
+                let fetchedInvoices: LabInvoice[] = []
+                let newCurrentPage = 1
+                let newTotalPages = 1
+                let newTotalItems = 0
+
                 if (paginated && paginated.data) {
-                    setInvoices(paginated.data)
-                    setCurrentPage(paginated.current_page || 1)
-                    setTotalPages(paginated.last_page || 1)
-                    setTotalItems(paginated.total || 0)
+                    fetchedInvoices = paginated.data
+                    newCurrentPage = paginated.current_page || 1
+                    newTotalPages = paginated.last_page || 1
+                    newTotalItems = paginated.total || 0
                 } else if (Array.isArray(paginated)) {
-                    setInvoices(paginated)
-                    setTotalItems(paginated.length)
-                    setTotalPages(Math.max(1, Math.ceil(paginated.length / perPage)))
+                    fetchedInvoices = paginated
+                    newTotalItems = paginated.length
+                    newTotalPages = Math.max(1, Math.ceil(paginated.length / perPage))
                 }
 
+                setInvoices(fetchedInvoices)
+                setCurrentPage(newCurrentPage)
+                setTotalPages(newTotalPages)
+                setTotalItems(newTotalItems)
+
+                const newSummary = data.summary ? {
+                    total_sale: Number(data.summary.total_sale) || 0,
+                    total_revenue: Number(data.summary.total_revenue) || 0,
+                    total_gst: Number(data.summary.total_gst) || 0,
+                    total_count: Number(data.summary.total_count) || 0
+                } : summary
+
                 if (data.summary) {
-                    setSummary({
-                        total_sale: Number(data.summary.total_sale) || 0,
-                        total_revenue: Number(data.summary.total_revenue) || 0,
-                        total_gst: Number(data.summary.total_gst) || 0,
-                        total_count: Number(data.summary.total_count) || 0
-                    })
+                    setSummary(newSummary)
+                }
+
+                if (!search.trim() && page === 1) {
+                    memoryInvoicesCache = {
+                        invoices: fetchedInvoices,
+                        summary: newSummary,
+                        totalItems: newTotalItems,
+                        totalPages: newTotalPages,
+                        lastSearch: ''
+                    }
                 }
             }
         } catch (error) {
@@ -137,7 +170,7 @@ export default function AdminInvoicesPage() {
     }
 
     useEffect(() => {
-        fetchInvoices(1, searchTerm, itemsPerPage)
+        fetchInvoices(1, searchTerm, itemsPerPage, !!memoryInvoicesCache)
     }, [itemsPerPage])
 
     const handleSearch = (e: React.FormEvent) => {
@@ -281,28 +314,56 @@ export default function AdminInvoicesPage() {
                     <table className="custom-table">
                         <thead>
                             <tr>
-                                <th>Invoice No &amp; Order ID</th>
-                                <th>Diagnostic Centre</th>
-                                <th>Date &amp; Time (IST)</th>
-                                <th>Plan / Item Description</th>
-                                <th style={{ textAlign: 'right' }}>Taxable Base</th>
-                                <th style={{ textAlign: 'right' }}>GST (18%)</th>
-                                <th style={{ textAlign: 'right' }}>Total (₹)</th>
-                                <th style={{ textAlign: 'center' }}>Status</th>
-                                <th style={{ textAlign: 'right' }}>Action</th>
+                                <th style={{ width: '18%' }}>Invoice &amp; Order ID</th>
+                                <th style={{ width: '25%' }}>Diagnostic Centre</th>
+                                <th style={{ width: '18%' }}>Plan / Item</th>
+                                <th style={{ width: '13%' }}>Date &amp; Time (IST)</th>
+                                <th style={{ width: '15%', textAlign: 'right' }}>Amount &amp; GST</th>
+                                <th style={{ width: '11%', textAlign: 'right' }}>Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {isLoading ? (
-                                <tr>
-                                    <td colSpan={9} style={{ textAlign: 'center', padding: '48px 20px', color: '#64748b' }}>
-                                        <div className="spinner" style={{ margin: '0 auto', borderColor: '#3b82f6', borderRightColor: 'transparent' }}></div>
-                                        <div style={{ marginTop: 10 }}>Loading GST tax invoices...</div>
-                                    </td>
-                                </tr>
+                            {isLoading && invoices.length === 0 ? (
+                                [...Array(5)].map((_, idx) => (
+                                    <tr key={idx} className="skeleton-row">
+                                        <td>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                                <div className="skeleton-shimmer" style={{ width: 110, height: 14, borderRadius: 4 }}></div>
+                                                <div className="skeleton-shimmer" style={{ width: 70, height: 12, borderRadius: 4 }}></div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                <div className="skeleton-shimmer" style={{ width: 34, height: 34, borderRadius: 8, flexShrink: 0 }}></div>
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                                                    <div className="skeleton-shimmer" style={{ width: 130, height: 13, borderRadius: 4 }}></div>
+                                                    <div className="skeleton-shimmer" style={{ width: 80, height: 10, borderRadius: 4 }}></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div className="skeleton-shimmer" style={{ width: 120, height: 14, borderRadius: 4 }}></div>
+                                        </td>
+                                        <td>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                                <div className="skeleton-shimmer" style={{ width: 75, height: 12, borderRadius: 4 }}></div>
+                                                <div className="skeleton-shimmer" style={{ width: 50, height: 10, borderRadius: 4 }}></div>
+                                            </div>
+                                        </td>
+                                        <td style={{ textAlign: 'right' }}>
+                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                                                <div className="skeleton-shimmer" style={{ width: 70, height: 14, borderRadius: 4 }}></div>
+                                                <div className="skeleton-shimmer" style={{ width: 95, height: 10, borderRadius: 4 }}></div>
+                                            </div>
+                                        </td>
+                                        <td style={{ textAlign: 'right' }}>
+                                            <div className="skeleton-shimmer" style={{ width: 64, height: 28, borderRadius: 6, marginLeft: 'auto' }}></div>
+                                        </td>
+                                    </tr>
+                                ))
                             ) : invoices.length === 0 ? (
                                 <tr>
-                                    <td colSpan={9} style={{ textAlign: 'center', padding: '56px 20px', color: '#64748b' }}>
+                                    <td colSpan={6} style={{ textAlign: 'center', padding: '56px 20px', color: '#64748b' }}>
                                         <Receipt size={36} color="#94a3b8" style={{ marginBottom: 12, opacity: 0.5 }} />
                                         <h3 style={{ fontSize: 16, fontWeight: 700, color: '#334155', marginBottom: 4 }}>No tax invoices found</h3>
                                         <p style={{ fontSize: 13, margin: 0 }}>Official invoices generate automatically when labs complete plan purchases.</p>
@@ -321,84 +382,73 @@ export default function AdminInvoicesPage() {
                                     return (
                                         <tr key={inv.id}>
                                             <td>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <div style={{
-                                                        width: 28,
-                                                        height: 28,
-                                                        borderRadius: 6,
-                                                        background: '#eff6ff',
-                                                        color: '#2563eb',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        flexShrink: 0
-                                                    }}>
-                                                        <FileText size={15} />
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                                        <FileText size={14} color="#2563eb" style={{ flexShrink: 0 }} />
+                                                        <span className="font-mono" style={{ fontWeight: 700, color: '#0f172a', fontSize: '12.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={inv.invoice_number || `CCS/2026-27/${inv.id}`}>
+                                                            {inv.invoice_number || `CCS/2026-27/${inv.id}`}
+                                                        </span>
                                                     </div>
-                                                    <span className="font-mono" style={{ fontWeight: 700, color: '#0f172a', fontSize: '13px', letterSpacing: '0.02em' }}>
-                                                        {inv.invoice_number || `CCS/2026-27/${inv.id}`}
+                                                    <span className="order-id-badge font-mono" title={`Order ID: ${orderId}`}>
+                                                        {orderId}
                                                     </span>
                                                 </div>
                                             </td>
 
                                             <td>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                                    <div className="lab-avatar-square" style={{ background: '#f0fdf4' }}>
-                                                        <Building2 size={18} color="#16a34a" />
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                    <div className="lab-avatar-square" style={{ background: '#f0fdf4', width: 34, height: 34 }}>
+                                                        <Building2 size={16} color="#16a34a" />
                                                     </div>
-                                                    <div>
-                                                        <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '13.5px' }}>{labName}</div>
-                                                        <div style={{ fontSize: '12px', color: '#64748b' }}>{city} · {inv.lab?.phone || 'No phone'}</div>
+                                                    <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                                                        <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={labName}>
+                                                            {labName}
+                                                        </div>
+                                                        <div style={{ fontSize: '11.5px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                            {city} · {inv.lab?.phone || 'No phone'}
+                                                        </div>
                                                     </div>
+                                                </div>
+                                            </td>
+
+                                            <td>
+                                                <div style={{ minWidth: 0 }}>
+                                                    <div style={{ fontWeight: 600, color: '#334155', fontSize: '12.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={inv.description || 'Pathology LIS Platform License'}>
+                                                        {inv.description || 'Pathology LIS Platform License'}
+                                                    </div>
+                                                    <span style={{ fontSize: '11px', color: '#64748b' }}>SAC: {inv.sac_code || '998314'}</span>
                                                 </div>
                                             </td>
 
                                             <td>
                                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                                    <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '13px' }}>{date}</span>
-                                                    <span className="font-mono" style={{ fontSize: '11.5px', color: '#64748b' }}>{time}</span>
+                                                    <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '12.5px' }}>{date}</span>
+                                                    <span className="font-mono" style={{ fontSize: '11px', color: '#64748b' }}>{time}</span>
                                                 </div>
                                             </td>
 
-                                            <td>
-                                                <span style={{ fontWeight: 600, color: '#334155', fontSize: '12.5px' }}>
-                                                    {inv.description || 'Pathology LIS Platform License'}
-                                                </span>
+                                            <td style={{ textAlign: 'right' }}>
+                                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                                                    <span className="font-mono" style={{ fontWeight: 800, color: '#0f172a', fontSize: '13.5px' }}>
+                                                        {formatCurrency(total)}
+                                                    </span>
+                                                    <span style={{ fontSize: '10.5px', color: '#64748b' }}>
+                                                        Base: {formatCurrency(taxable)} + GST: {formatCurrency(gstVal)}
+                                                    </span>
+                                                </div>
                                             </td>
 
                                             <td style={{ textAlign: 'right' }}>
-                                                <span className="font-mono" style={{ fontWeight: 600, color: '#475569', fontSize: '13px' }}>
-                                                    {formatCurrency(taxable)}
-                                                </span>
-                                            </td>
-
-                                            <td style={{ textAlign: 'right' }}>
-                                                <span className="font-mono" style={{ fontWeight: 600, color: '#7c3aed', fontSize: '13px' }}>
-                                                    {formatCurrency(gstVal)}
-                                                </span>
-                                            </td>
-
-                                            <td style={{ textAlign: 'right' }}>
-                                                <span className="font-mono" style={{ fontWeight: 800, color: '#0f172a', fontSize: '13.5px' }}>
-                                                    {formatCurrency(total)}
-                                                </span>
-                                            </td>
-
-                                            <td style={{ textAlign: 'center' }}>
-                                                <span className="badge badge-active">
-                                                    {inv.status || 'PAID'}
-                                                </span>
-                                            </td>
-
-                                            <td style={{ textAlign: 'right' }}>
-                                                <button
-                                                    onClick={() => setSelectedInvoice(inv)}
-                                                    className="btn-action btn-view"
-                                                    title="View &amp; Print GST Tax Invoice"
-                                                >
-                                                    <Eye size={15} />
-                                                    <span>View Invoice</span>
-                                                </button>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+                                                    <button
+                                                        onClick={() => setSelectedInvoice(inv)}
+                                                        className="btn-action btn-view"
+                                                        title="View &amp; Print GST Tax Invoice"
+                                                    >
+                                                        <Eye size={13} />
+                                                        <span>View</span>
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     )
@@ -722,12 +772,13 @@ export default function AdminInvoicesPage() {
                 }
 
                 .table-responsive {
-                    overflow-x: auto;
+                    overflow-x: hidden;
                     width: 100%;
                 }
 
                 .custom-table {
                     width: 100%;
+                    table-layout: fixed;
                     border-collapse: collapse;
                     text-align: left;
                     font-size: 13px;
@@ -737,23 +788,34 @@ export default function AdminInvoicesPage() {
                     background: #f8fafc;
                     color: #475569;
                     font-weight: 700;
-                    padding: 12px 16px;
+                    padding: 11px 14px;
                     border-bottom: 1px solid #e2e8f0;
                     white-space: nowrap;
-                    font-size: 11.5px;
+                    font-size: 11px;
                     text-transform: uppercase;
-                    letter-spacing: 0.03em;
+                    letter-spacing: 0.04em;
                 }
 
                 .custom-table td {
-                    padding: 14px 16px;
+                    padding: 11px 14px;
                     border-bottom: 1px solid #f1f5f9;
                     vertical-align: middle;
                     color: #334155;
+                    overflow: hidden;
                 }
 
                 .custom-table tbody tr:hover {
                     background: #f8fafc;
+                }
+
+                .skeleton-shimmer {
+                    background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+                    background-size: 200% 100%;
+                    animation: shimmer 1.5s infinite;
+                }
+                @keyframes shimmer {
+                    0% { background-position: 200% 0; }
+                    100% { background-position: -200% 0; }
                 }
 
                 .order-id-badge {
