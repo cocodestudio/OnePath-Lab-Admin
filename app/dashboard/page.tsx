@@ -3,13 +3,16 @@ import React, { useEffect, useState } from 'react'
 import { Building, Hourglass, CheckCircle, TrendingUp } from 'lucide-react'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 
+// Module-level in-memory cache for 0ms transitions
+let memoryDashboardStats: { totalLabs: number; pending: number; active: number } | null = null
+
 export default function DashboardOverview() {
-    const [stats, setStats] = useState({
+    const [stats, setStats] = useState(() => memoryDashboardStats || {
         totalLabs: 0,
         pending: 0,
         active: 0,
     })
-    const [loading, setLoading] = useState(true)
+    const [loading, setLoading] = useState<boolean>(() => !memoryDashboardStats)
     const [error, setError] = useState('')
 
     useEffect(() => {
@@ -18,13 +21,17 @@ export default function DashboardOverview() {
                 const token = localStorage.getItem('admin_token')
                 const baseUrl = getAdminApiBaseUrl()
 
+                const headers: Record<string, string> = {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                }
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`
+                }
+
                 const [pendingRes, approvedRes] = await Promise.all([
-                    fetch(`${baseUrl}/api/admin/pending-users`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    }),
-                    fetch(`${baseUrl}/api/admin/approved-users`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    }),
+                    fetch(`${baseUrl}/api/admin/pending-users`, { headers }),
+                    fetch(`${baseUrl}/api/admin/approved-users`, { headers }),
                 ])
 
                 if (pendingRes.status === 401 || approvedRes.status === 401) {
@@ -34,18 +41,27 @@ export default function DashboardOverview() {
                     return
                 }
 
-                const pendingData = await pendingRes.json()
-                const approvedData = await approvedRes.json()
+                const pendingRaw = pendingRes.ok ? await pendingRes.json() : []
+                const approvedRaw = approvedRes.ok ? await approvedRes.json() : []
 
-                const activeCount = approvedData.filter((lab: any) => lab.status === 'active').length
+                const pendingData = Array.isArray(pendingRaw) ? pendingRaw : (Array.isArray(pendingRaw?.data) ? pendingRaw.data : [])
+                const approvedData = Array.isArray(approvedRaw) ? approvedRaw : (Array.isArray(approvedRaw?.data) ? approvedRaw.data : [])
 
-                setStats({
+                const activeCount = approvedData.filter((lab: any) => lab && (lab.status === 'active' || lab.status === 'Active')).length
+
+                const newStats = {
                     totalLabs: pendingData.length + approvedData.length,
                     pending: pendingData.length,
                     active: activeCount,
-                })
+                }
+                setStats(newStats)
+                memoryDashboardStats = newStats
+                setError('')
             } catch (err) {
-                setError('Failed to load dashboard stats.')
+                console.error("Dashboard Stats Fetch Error:", err)
+                if (!memoryDashboardStats) {
+                    setError('Failed to load dashboard stats.')
+                }
             } finally {
                 setLoading(false)
             }
@@ -55,9 +71,9 @@ export default function DashboardOverview() {
     }, [])
 
     const statCards = [
-        { label: 'Total Registered Labs', value: loading ? '—' : stats.totalLabs, icon: <Building size={24} color="#3b82f6" />, bg: '#eff6ff' },
-        { label: 'Pending Approvals', value: loading ? '—' : stats.pending, icon: <Hourglass size={24} color="#f59e0b" />, bg: '#fef3c7' },
-        { label: 'Active Subscriptions', value: loading ? '—' : stats.active, icon: <CheckCircle size={24} color="#10b981" />, bg: '#d1fae5' },
+        { label: 'Total Registered Labs', value: stats.totalLabs, icon: <Building size={24} color="#3b82f6" />, bg: '#eff6ff' },
+        { label: 'Pending Approvals', value: stats.pending, icon: <Hourglass size={24} color="#f59e0b" />, bg: '#fef3c7' },
+        { label: 'Active Subscriptions', value: stats.active, icon: <CheckCircle size={24} color="#10b981" />, bg: '#d1fae5' },
     ]
 
     return (
@@ -74,17 +90,29 @@ export default function DashboardOverview() {
             )}
 
             <div className="stats-grid">
-                {statCards.map((stat, i) => (
-                    <div key={i} className="stat-card">
-                        <div className="stat-icon-wrap" style={{ background: stat.bg }}>
-                            {stat.icon}
+                {loading && !memoryDashboardStats ? (
+                    [...Array(3)].map((_, i) => (
+                        <div key={i} className="stat-card">
+                            <div className="skeleton-shimmer" style={{ width: 56, height: 56, borderRadius: 14, flexShrink: 0 }}></div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
+                                <div className="skeleton-shimmer" style={{ width: '65%', height: 13, borderRadius: 4 }}></div>
+                                <div className="skeleton-shimmer" style={{ width: '40%', height: 28, borderRadius: 6 }}></div>
+                            </div>
                         </div>
-                        <div className="stat-info">
-                            <span className="stat-label">{stat.label}</span>
-                            <span className="stat-value">{stat.value}</span>
+                    ))
+                ) : (
+                    statCards.map((stat, i) => (
+                        <div key={i} className="stat-card">
+                            <div className="stat-icon-wrap" style={{ background: stat.bg }}>
+                                {stat.icon}
+                            </div>
+                            <div className="stat-info">
+                                <span className="stat-label">{stat.label}</span>
+                                <span className="stat-value">{stat.value}</span>
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    ))
+                )}
             </div>
 
             <div className="quick-actions-box">
@@ -105,6 +133,15 @@ export default function DashboardOverview() {
         .stat-value { font-size: 28px; font-weight: 800; color: #0f172a; font-family: 'Inter', sans-serif; line-height: 1; letter-spacing: -0.02em; }
         .quick-actions-box { background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 60px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
         .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .skeleton-shimmer {
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         `
             }} />

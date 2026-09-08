@@ -81,8 +81,9 @@ export default function ApprovedLabs() {
             }
 
             const data = await response.json()
-            if (response.ok && Array.isArray(data)) {
-                const formattedData = data.map((lab: any) => ({
+            const labsList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : (Array.isArray(data?.users) ? data.users : []))
+            if (response.ok && Array.isArray(labsList)) {
+                const formattedData = labsList.map((lab: any) => ({
                     ...lab,
                     lab_name: lab.lab_name || lab.labName || lab.lab?.name || lab.lab?.centre_name || lab.lab?.centreName || 'Diagnostic Laboratory',
                     labName: lab.lab_name || lab.labName || lab.lab?.name || lab.lab?.centre_name || lab.lab?.centreName || 'Diagnostic Laboratory',
