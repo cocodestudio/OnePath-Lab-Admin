@@ -26,7 +26,8 @@ import {
     SlidersHorizontal,
     Plus,
     Minus,
-    ArrowRight
+    ArrowRight,
+    KeyRound
 } from 'lucide-react'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 
@@ -50,6 +51,7 @@ export default function ApprovedLabs() {
     const [deltaDays, setDeltaDays] = useState<number>(7)
     const [paymentRef, setPaymentRef] = useState<string>('')
     const [isSavingSub, setIsSavingSub] = useState<boolean>(false)
+    const [isResettingPassword, setIsResettingPassword] = useState<number | null>(null)
 
     const router = useRouter()
 
@@ -235,6 +237,46 @@ export default function ApprovedLabs() {
             alert('Error updating subscription.')
         } finally {
             setIsSavingSub(false)
+        }
+    }
+
+    const handleResetPassword = async (lab: any) => {
+        const labName = lab.lab_name || lab.labName || lab.name || 'this laboratory';
+        const userEmail = lab.email || '';
+        const confirmed = window.confirm(
+            `Are you sure you want to reset password for "${labName}" (${userEmail})?\n\n` +
+            `• Password will be set to: onepathlab\n` +
+            `• Any login attempt lockout (Too many attempts) will be cleared\n\n` +
+            `Click OK to reset now.`
+        );
+
+        if (!confirmed) return;
+
+        setIsResettingPassword(lab.id);
+        try {
+            const token = localStorage.getItem('admin_token');
+            const baseUrl = getAdminApiBaseUrl();
+
+            const res = await fetch(`${baseUrl}/api/admin/reset-user-password`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ user_id: lab.id })
+            });
+
+            const data = await res.json();
+            if (res.ok && data.status === 'success') {
+                alert(`Password Reset Successful!\n\nLaboratory: ${labName}\nEmail: ${userEmail}\nNew Password: onepathlab\n\nUser can now log in using 'onepathlab'.`);
+            } else {
+                alert(`Reset Failed: ${data.message || 'Unable to reset password.'}`);
+            }
+        } catch (err: any) {
+            alert(`Error resetting password: ${err.message || 'Network error'}`);
+        } finally {
+            setIsResettingPassword(null);
         }
     }
 
@@ -652,9 +694,35 @@ export default function ApprovedLabs() {
                                                 <tr className="expansion-row">
                                                     <td colSpan={6}>
                                                         <div className="expanded-card">
-                                                            <h4 className="expanded-title">
-                                                                {activeTab === 'admin' ? 'Laboratory & Subscription Details' : (activeTab === 'b2b' ? 'B2B Partner & Central Lab Details' : 'Collection Center & Central Lab Details')}
-                                                            </h4>
+                                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                                                                <h4 className="expanded-title" style={{ margin: 0 }}>
+                                                                    {activeTab === 'admin' ? 'Laboratory & Subscription Details' : (activeTab === 'b2b' ? 'B2B Partner & Central Lab Details' : 'Collection Center & Central Lab Details')}
+                                                                </h4>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isResettingPassword === lab.id}
+                                                                    onClick={() => handleResetPassword(lab)}
+                                                                    style={{
+                                                                        background: '#eff6ff',
+                                                                        color: '#1e40af',
+                                                                        border: '1px solid #bfdbfe',
+                                                                        padding: '7px 15px',
+                                                                        borderRadius: '8px',
+                                                                        fontSize: '12px',
+                                                                        fontWeight: 700,
+                                                                        cursor: isResettingPassword === lab.id ? 'not-allowed' : 'pointer',
+                                                                        display: 'inline-flex',
+                                                                        alignItems: 'center',
+                                                                        gap: '6px',
+                                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                                                                        transition: 'all 0.15s ease'
+                                                                    }}
+                                                                    title="Reset password to default 'onepathlab' and clear login attempt lockout"
+                                                                >
+                                                                    <KeyRound size={14} color="#2563eb" />
+                                                                    <span>{isResettingPassword === lab.id ? 'Resetting...' : 'Reset Password (onepathlab)'}</span>
+                                                                </button>
+                                                            </div>
                                                             <div className="expanded-grid">
                                                                 <div className="detail-box">
                                                                     <span className="detail-label">{activeTab === 'admin' ? 'Lab Name' : (activeTab === 'b2b' ? 'B2B Partner Name' : 'Collection Center Name')}</span>
@@ -704,6 +772,34 @@ export default function ApprovedLabs() {
                                                                     <span className="detail-label">Registered On</span>
                                                                     <span className="detail-value">{formatDate(lab.created_at)}</span>
                                                                 </div>
+                                                            </div>
+                                                            <div style={{ marginTop: '16px', padding: '12px 16px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#475569' }}>
+                                                                    <KeyRound size={15} color="#64748b" />
+                                                                    <span>User forgot password or locked due to wrong attempt limits? Resetting will set the password to default <strong>onepathlab</strong> and unlock their access immediately.</span>
+                                                                </div>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isResettingPassword === lab.id}
+                                                                    onClick={() => handleResetPassword(lab)}
+                                                                    style={{
+                                                                        background: '#2563eb',
+                                                                        color: '#ffffff',
+                                                                        border: 'none',
+                                                                        padding: '6px 14px',
+                                                                        borderRadius: '6px',
+                                                                        fontSize: '11px',
+                                                                        fontWeight: 700,
+                                                                        cursor: isResettingPassword === lab.id ? 'not-allowed' : 'pointer',
+                                                                        display: 'inline-flex',
+                                                                        alignItems: 'center',
+                                                                        gap: '6px',
+                                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.1)'
+                                                                    }}
+                                                                >
+                                                                    <KeyRound size={13} color="#ffffff" />
+                                                                    <span>{isResettingPassword === lab.id ? 'Resetting...' : 'Reset to onepathlab'}</span>
+                                                                </button>
                                                             </div>
                                                         </div>
                                                     </td>
