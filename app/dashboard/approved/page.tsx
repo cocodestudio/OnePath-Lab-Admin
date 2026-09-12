@@ -639,8 +639,8 @@ export default function ApprovedLabs() {
                                                 </td>
 
                                                 <td>
-                                                    <span className={`badge ${isSuspended ? 'badge-suspended' : 'badge-active'}`}>
-                                                        {isSuspended ? 'SUSPENDED' : 'ACTIVE'}
+                                                    <span className={`badge ${isSuspended ? 'badge-suspended' : (lab.status === 'expired' ? 'badge-expired' : 'badge-active')}`}>
+                                                        {isSuspended ? 'SUSPENDED' : (lab.status === 'expired' ? 'EXPIRED' : 'ACTIVE')}
                                                     </span>
                                                 </td>
 
@@ -1322,6 +1322,7 @@ export default function ApprovedLabs() {
         .badge { padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; white-space: nowrap; }
         .badge-active { background: #ecfdf5; color: #059669; }
         .badge-suspended { background: #fef2f2; color: #dc2626; }
+        .badge-expired { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; }
         
         .date-cell { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #64748b; white-space: nowrap; }
         
