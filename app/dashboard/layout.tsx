@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { LayoutDashboard, Hourglass, CheckCircle, MessageSquare, LifeBuoy, LogOut, Menu, X, ShieldAlert, Bell, Search, FileText, Receipt, Building2 } from 'lucide-react'
+import { LayoutDashboard, Hourglass, CheckCircle, MessageSquare, LifeBuoy, LogOut, Menu, X, ShieldAlert, Bell, Search, FileText, Receipt, Building2, Sliders } from 'lucide-react'
 
 import { AdminScroller } from '../components/admin-scroller'
 
@@ -14,6 +14,7 @@ const sidebarLinks = [
     { name: 'Manage Blogs', href: '/dashboard/blogs', icon: <FileText size={20} /> },
     { name: 'Support Tickets', href: '/dashboard/support', icon: <LifeBuoy size={20} /> },
     { name: 'Broadcast Notifications', href: '/dashboard/notifications', icon: <Bell size={20} /> },
+    { name: 'API Integration', href: '/dashboard/api-integration', icon: <Sliders size={20} /> },
 ]
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

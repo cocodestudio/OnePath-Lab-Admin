@@ -47,11 +47,24 @@ export default function DashboardOverview() {
                 const pendingData = Array.isArray(pendingRaw) ? pendingRaw : (Array.isArray(pendingRaw?.data) ? pendingRaw.data : [])
                 const approvedData = Array.isArray(approvedRaw) ? approvedRaw : (Array.isArray(approvedRaw?.data) ? approvedRaw.data : [])
 
-                const activeCount = approvedData.filter((lab: any) => lab && (lab.status === 'active' || lab.status === 'Active')).length
+                // Strictly filter ONLY primary Admin Labs (Exclude B2B, Collection Center, and Staff sub-accounts)
+                const isAdminLabUser = (u: any) => {
+                    if (!u) return false
+                    const role = String(u.role || '').toUpperCase()
+                    return (role === 'ADMIN' || role === 'SUPER_ADMIN' || !role) && 
+                           role !== 'B2B' && 
+                           role !== 'COLLECTION_CENTER' && 
+                           role !== 'STAFF'
+                }
+
+                const adminApproved = approvedData.filter(isAdminLabUser)
+                const adminPending = pendingData.filter(isAdminLabUser)
+
+                const activeCount = adminApproved.filter((lab: any) => lab && (lab.status === 'active' || lab.status === 'Active')).length
 
                 const newStats = {
-                    totalLabs: pendingData.length + approvedData.length,
-                    pending: pendingData.length,
+                    totalLabs: adminPending.length + adminApproved.length,
+                    pending: adminPending.length,
                     active: activeCount,
                 }
                 setStats(newStats)
