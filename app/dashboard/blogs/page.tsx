@@ -1,19 +1,39 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { FileText, Plus, Save, X, Image as ImageIcon, Loader2, Trash2 } from 'lucide-react'
-import { getAdminApiBaseUrl } from '@/app/lib/api'
+import {
+    FileText,
+    Plus,
+    Save,
+    X,
+    Image as ImageIcon,
+    Loader2,
+    Trash2,
+    Edit3,
+    Sparkles,
+    CheckCircle2,
+    RefreshCw,
+    ExternalLink
+} from 'lucide-react'
+import { getAdminApiBaseUrl, fetchAdminApi } from '@/app/lib/api'
+import RichTextEditor from '@/app/components/rich-text-editor'
 
 export default function ManageBlogs() {
     const [isCreating, setIsCreating] = useState(false)
+    const [isEditing, setIsEditing] = useState(false)
+    const [editId, setEditId] = useState<number | null>(null)
     const [isLoading, setIsLoading] = useState(false)
+    const [isGeneratingAiImage, setIsGeneratingAiImage] = useState(false)
+    const [aiStatusMsg, setAiStatusMsg] = useState('')
     const [blogs, setBlogs] = useState<any[]>([])
     const router = useRouter()
+
     const [formData, setFormData] = useState({
         title: '',
         category: 'AI & Tech',
         readTime: '',
         excerpt: '',
+        image_url: '',
         content: '',
         featured: false,
     })
@@ -21,9 +41,7 @@ export default function ManageBlogs() {
     const fetchBlogs = async () => {
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = getAdminApiBaseUrl()
-
-            const response = await fetch(`${baseUrl}/api/admin/blogs`, {
+            const response = await fetchAdminApi('/api/admin/blogs', {
                 method: 'GET',
                 headers: {
                     'Accept': 'application/json',
@@ -32,10 +50,9 @@ export default function ManageBlogs() {
             })
 
             if (response.status === 401) {
-                console.error("401 Error: Token is invalid or expired. Redirecting to login.")
-                alert("Session expired. Please log in again.");
-                localStorage.removeItem('admin_token');
-                document.cookie = "admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Lax; Secure;";
+                alert("Session expired. Please log in again.")
+                localStorage.removeItem('admin_token')
+                document.cookie = "admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Lax; Secure;"
                 router.push('/')
                 return
             }
@@ -45,7 +62,7 @@ export default function ManageBlogs() {
                 setBlogs(resData.data || [])
             }
         } catch (error) {
-            console.error(error)
+            console.warn('Failed to load blogs:', error)
         }
     }
 
@@ -53,19 +70,125 @@ export default function ManageBlogs() {
         fetchBlogs()
     }, [])
 
+    const handleStartCreate = () => {
+        setIsEditing(false)
+        setEditId(null)
+        setFormData({
+            title: '',
+            category: 'AI & Tech',
+            readTime: '5 min read',
+            excerpt: '',
+            image_url: '',
+            content: '',
+            featured: false,
+        })
+        setIsCreating(true)
+    }
+
+    const handleStartEdit = (blog: any) => {
+        setIsEditing(true)
+        setEditId(blog.id)
+        setFormData({
+            title: blog.title || '',
+            category: blog.category || 'AI & Tech',
+            readTime: blog.read_time || blog.readTime || '5 min read',
+            excerpt: blog.excerpt || '',
+            image_url: blog.image_url || '',
+            content: blog.content || '',
+            featured: Boolean(blog.featured) && blog.featured !== '0' && blog.featured !== 0,
+        })
+        setIsCreating(true)
+    }
+
+    const handleCancel = () => {
+        setIsCreating(false)
+        setIsEditing(false)
+        setEditId(null)
+        setFormData({
+            title: '',
+            category: 'AI & Tech',
+            readTime: '',
+            excerpt: '',
+            image_url: '',
+            content: '',
+            featured: false,
+        })
+    }
+
+    const handleGenerateAiImage = async () => {
+        if (!formData.title && !formData.excerpt) {
+            alert('Please enter at least an Article Title or Excerpt first so the AI can generate a relevant visual!')
+            return
+        }
+
+        setIsGeneratingAiImage(true)
+        setAiStatusMsg('Analyzing article context with Medical AI...')
+
+        let timerId: any = null
+        try {
+            const token = localStorage.getItem('admin_token')
+
+            timerId = setTimeout(() => {
+                setAiStatusMsg('Rendering photorealistic diagnostic visual & OnePath watermark...')
+            }, 1800)
+
+            const response = await fetchAdminApi('/api/admin/blogs/generate-image', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    title: formData.title,
+                    category: formData.category,
+                    excerpt: formData.excerpt,
+                    content: formData.content
+                })
+            })
+
+            if (timerId) clearTimeout(timerId)
+
+            if (response.status === 401) {
+                alert("Session expired. Please log in again.")
+                router.push('/')
+                return
+            }
+
+            const data = await response.json()
+            if (response.ok && data.image_url) {
+                setFormData(prev => ({ ...prev, image_url: data.image_url }))
+                setAiStatusMsg('')
+            } else {
+                alert('AI Image Generation Notice: ' + (data.message || 'Could not generate visual at this time. Please retry.'))
+            }
+        } catch (err: any) {
+            if (timerId) clearTimeout(timerId)
+            console.warn('AI image generation notice:', err?.message || err)
+            alert('Notice: Backend AI service connection in progress. Please retry in a few seconds or check if Backend server is running.')
+        } finally {
+            setIsGeneratingAiImage(false)
+            setAiStatusMsg('')
+        }
+    }
+
     const handleSave = async () => {
         if (!formData.title || !formData.content || !formData.readTime || !formData.excerpt) {
-            alert('All operational fields are required!')
+            alert('All operational fields (Title, Read Time, Excerpt, and Content) are required!')
             return
         }
 
         setIsLoading(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = getAdminApiBaseUrl()
+            const endpoint = isEditing
+                ? `/api/admin/blogs/${editId}`
+                : `/api/admin/blogs`
 
-            const response = await fetch(`${baseUrl}/api/admin/blogs`, {
-                method: 'POST',
+            const method = isEditing ? 'PUT' : 'POST'
+
+            const response = await fetchAdminApi(endpoint, {
+                method,
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
@@ -75,43 +198,33 @@ export default function ManageBlogs() {
             })
 
             if (response.status === 401) {
-                alert("Session expired. Please log in again.");
-                router.push('/');
-                return;
+                alert("Session expired. Please log in again.")
+                router.push('/')
+                return
             }
 
             const result = await response.json()
 
             if (response.ok) {
-                alert('Blog post published successfully!')
-                setIsCreating(false)
-                setFormData({
-                    title: '',
-                    category: 'AI & Tech',
-                    readTime: '',
-                    excerpt: '',
-                    content: '',
-                    featured: false,
-                })
+                alert(isEditing ? 'Blog post updated successfully!' : 'Blog post published successfully!')
+                handleCancel()
                 fetchBlogs()
             } else {
                 alert('Failed to save configuration: ' + (result.message || 'Validation mismatch'))
             }
         } catch (error) {
-            console.error(error)
-            alert('Network communication runtime exception failed')
+            console.warn('Blog save error:', error)
+            alert('Network communication error while saving blog post. Please check backend connection.')
         } finally {
             setIsLoading(false)
         }
     }
 
     const handleDelete = async (id: number) => {
-        if (!confirm('Are you absolute certain to terminate this record?')) return
+        if (!confirm('Are you absolutely certain you want to delete this article?')) return
         try {
             const token = localStorage.getItem('admin_token')
-            const baseUrl = getAdminApiBaseUrl()
-
-            const response = await fetch(`${baseUrl}/api/admin/blogs/${id}`, {
+            const response = await fetchAdminApi(`/api/admin/blogs/${id}`, {
                 method: 'DELETE',
                 headers: {
                     'Accept': 'application/json',
@@ -120,9 +233,9 @@ export default function ManageBlogs() {
             })
 
             if (response.status === 401) {
-                alert("Session expired. Please log in again.");
-                router.push('/');
-                return;
+                alert("Session expired. Please log in again.")
+                router.push('/')
+                return
             }
 
             if (response.ok) {
@@ -131,7 +244,7 @@ export default function ManageBlogs() {
                 alert('Unauthorized system request mutation sequence error')
             }
         } catch (error) {
-            console.error(error)
+            console.warn('Blog delete error:', error)
         }
     }
 
@@ -140,15 +253,17 @@ export default function ManageBlogs() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
                 <div>
                     <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em' }}>
-                        {isCreating ? 'Create New Post' : 'Blog Management'}
+                        {isCreating ? (isEditing ? 'Edit Blog Article' : 'Create New Post') : 'Blog & Editorial Management'}
                     </h1>
                     <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>
-                        {isCreating ? 'Draft and publish articles to your landing page.' : 'Manage all your published articles and announcements.'}
+                        {isCreating
+                            ? 'Format content, generate AI medical graphics, and publish directly to the live website.'
+                            : 'Manage published diagnostic articles, tech tutorials, and SEO announcements.'}
                     </p>
                 </div>
 
                 {!isCreating && (
-                    <button onClick={() => setIsCreating(true)} className="btn-primary">
+                    <button onClick={handleStartCreate} className="btn-primary">
                         <Plus size={18} /> New Blog Post
                     </button>
                 )}
@@ -157,28 +272,32 @@ export default function ManageBlogs() {
             {isCreating ? (
                 <div className="form-card">
                     <div className="form-grid">
+                        {/* Title */}
                         <div className="input-group full-width">
-                            <label>Post Title</label>
+                            <label>Article Title</label>
                             <input
                                 type="text"
-                                placeholder="e.g. How AI is Transforming Pathology Labs..."
+                                placeholder="e.g. How Automated Hematology Analyzers Accelerate CBC Turnaround..."
                                 value={formData.title}
                                 onChange={e => setFormData({ ...formData, title: e.target.value })}
                                 disabled={isLoading}
                             />
                         </div>
 
+                        {/* Category */}
                         <div className="input-group">
                             <label>Category</label>
                             <select value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })} disabled={isLoading}>
                                 <option value="AI & Tech">AI & Tech</option>
-                                <option value="Operations">Operations</option>
-                                <option value="Compliance">Compliance</option>
-                                <option value="Technology">Technology</option>
+                                <option value="Diagnostics">Diagnostics</option>
+                                <option value="Pathology Operations">Pathology Operations</option>
+                                <option value="Compliance & Quality">Compliance & Quality</option>
                                 <option value="Patient Care">Patient Care</option>
+                                <option value="Case Studies">Case Studies</option>
                             </select>
                         </div>
 
+                        {/* Read Time */}
                         <div className="input-group">
                             <label>Estimated Read Time</label>
                             <input
@@ -190,32 +309,120 @@ export default function ManageBlogs() {
                             />
                         </div>
 
+                        {/* Short Excerpt */}
                         <div className="input-group full-width">
-                            <label>Short Excerpt (Shows on cards)</label>
+                            <label>Short Excerpt (Displayed on blog cards & SEO descriptions)</label>
                             <textarea
                                 rows={2}
-                                placeholder="A brief summary of the article..."
+                                placeholder="A concise, engaging 1-2 sentence executive overview of this article..."
                                 value={formData.excerpt}
                                 onChange={e => setFormData({ ...formData, excerpt: e.target.value })}
                                 disabled={isLoading}
                             />
                         </div>
 
+                        {/* AI Image Generation Section */}
+                        <div className="input-group full-width ai-image-section">
+                            <div className="ai-image-header">
+                                <div>
+                                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0 }}>
+                                        <ImageIcon size={15} color="#2563eb" />
+                                        <span>Featured Blog Cover Image</span>
+                                    </label>
+                                    <p className="ai-hint">
+                                        Use our Medical AI model to generate a branded, high-resolution header visual tailored to this post.
+                                    </p>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={handleGenerateAiImage}
+                                    disabled={isGeneratingAiImage || isLoading}
+                                    className="btn-ai-generate"
+                                >
+                                    {isGeneratingAiImage ? (
+                                        <>
+                                            <Loader2 size={16} className="animate-spin" />
+                                            <span>Generating with AI...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Sparkles size={16} />
+                                            <span>{formData.image_url ? '✨ Regenerate AI Image' : '✨ Generate AI Image'}</span>
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+
+                            {/* Status ticker during AI generation */}
+                            {isGeneratingAiImage && (
+                                <div className="ai-status-banner animate-pulse">
+                                    <Loader2 size={15} className="animate-spin" />
+                                    <span>{aiStatusMsg || 'Synthesizing visual...'}</span>
+                                </div>
+                            )}
+
+                            {/* Image Preview & URL input */}
+                            <div className="ai-preview-grid">
+                                {formData.image_url ? (
+                                    <div className="image-preview-card">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={formData.image_url}
+                                            alt="Blog cover preview"
+                                            className="cover-img-preview"
+                                        />
+                                        <div className="preview-overlay">
+                                            <span className="badge-branded">
+                                                <CheckCircle2 size={13} /> Stamped with OnePath Lab Logo
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => setFormData(prev => ({ ...prev, image_url: '' }))}
+                                                className="btn-remove-img"
+                                                title="Remove cover image"
+                                            >
+                                                <X size={14} /> Remove
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="image-empty-placeholder">
+                                        <ImageIcon size={32} color="#94a3b8" />
+                                        <p>No cover image attached yet.</p>
+                                        <span>Click <strong>✨ Generate AI Image</strong> above to automatically create a branded visual, or paste an external image URL below.</span>
+                                    </div>
+                                )}
+
+                                <div className="url-input-container">
+                                    <label style={{ fontSize: 12, color: '#64748b' }}>Custom Image URL (Optional)</label>
+                                    <input
+                                        type="text"
+                                        placeholder="https://... (or auto-filled by AI generator)"
+                                        value={formData.image_url}
+                                        onChange={e => setFormData({ ...formData, image_url: e.target.value })}
+                                        disabled={isLoading}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Rich Text Editor for Main Content */}
                         <div className="input-group full-width">
-                            <label style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Main Content (Supports Markdown/HTML)</span>
-                                <button className="add-media-btn" disabled={isLoading}><ImageIcon size={14} /> Add Media</button>
+                            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span>Article Body Content (WYSIWYG Rich Text Editor)</span>
+                                <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>Supports H1-H3, Bold, Lists, Tables & Callout Notes</span>
                             </label>
-                            <textarea
-                                rows={12}
-                                placeholder="Start writing your blog post here..."
+                            
+                            <RichTextEditor
                                 value={formData.content}
-                                onChange={e => setFormData({ ...formData, content: e.target.value })}
-                                style={{ fontFamily: 'monospace', fontSize: 14 }}
+                                onChange={val => setFormData({ ...formData, content: val })}
+                                placeholder="Start composing your diagnostic insights, clinical guidelines, or laboratory operational guides here..."
                                 disabled={isLoading}
                             />
                         </div>
 
+                        {/* Featured Checkbox */}
                         <div className="input-group full-width" style={{ display: 'flex', alignItems: 'center', gap: 10, flexDirection: 'row' }}>
                             <input
                                 type="checkbox"
@@ -225,44 +432,103 @@ export default function ManageBlogs() {
                                 style={{ width: 18, height: 18, cursor: 'pointer' }}
                                 disabled={isLoading}
                             />
-                            <label htmlFor="featured" style={{ margin: 0, cursor: 'pointer' }}>Mark as Featured Post (Shows at the top)</label>
+                            <label htmlFor="featured" style={{ margin: 0, cursor: 'pointer', textTransform: 'none', fontSize: 14 }}>
+                                <strong>Mark as Featured Article</strong> (Highlighted with a hero spotlight at the top of the blog page)
+                            </label>
                         </div>
                     </div>
 
+                    {/* Actions */}
                     <div className="form-actions">
-                        <button onClick={() => setIsCreating(false)} className="btn-secondary" disabled={isLoading}>
+                        <button onClick={handleCancel} className="btn-secondary" disabled={isLoading || isGeneratingAiImage}>
                             <X size={18} /> Cancel
                         </button>
-                        <button onClick={handleSave} className="btn-primary" style={{ minWidth: 140, justifyContent: 'center' }} disabled={isLoading}>
-                            {isLoading ? <Loader2 size={18} className="animate-spin" /> : <><Save size={18} /> Publish Post</>}
+                        <button onClick={handleSave} className="btn-primary" style={{ minWidth: 160, justifyContent: 'center' }} disabled={isLoading || isGeneratingAiImage}>
+                            {isLoading ? (
+                                <Loader2 size={18} className="animate-spin" />
+                            ) : (
+                                <>
+                                    <Save size={18} />
+                                    <span>{isEditing ? 'Save Changes' : 'Publish Article'}</span>
+                                </>
+                            )}
                         </button>
                     </div>
                 </div>
             ) : (
                 <>
                     {blogs.length > 0 ? (
-                        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden' }}>
+                        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                                 <thead>
                                     <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                                        <th style={{ padding: '16px 24px', fontSize: 13, fontWeight: 700, color: '#475569' }}>TITLE</th>
-                                        <th style={{ padding: '16px 24px', fontSize: 13, fontWeight: 700, color: '#475569' }}>CATEGORY</th>
-                                        <th style={{ padding: '16px 24px', fontSize: 13, fontWeight: 700, color: '#475569' }}>READ TIME</th>
-                                        <th style={{ padding: '16px 24px', fontSize: 13, fontWeight: 700, color: '#475569' }}>FEATURED</th>
-                                        <th style={{ padding: '16px 24px', fontSize: 13, fontWeight: 700, color: '#475569', textAlign: 'right' }}>ACTIONS</th>
+                                        <th style={{ padding: '16px 24px', fontSize: 12.5, fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>ARTICLE</th>
+                                        <th style={{ padding: '16px 24px', fontSize: 12.5, fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>CATEGORY</th>
+                                        <th style={{ padding: '16px 24px', fontSize: 12.5, fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>READ TIME</th>
+                                        <th style={{ padding: '16px 24px', fontSize: 12.5, fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>COVER</th>
+                                        <th style={{ padding: '16px 24px', fontSize: 12.5, fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>FEATURED</th>
+                                        <th style={{ padding: '16px 24px', fontSize: 12.5, fontWeight: 700, color: '#475569', letterSpacing: '0.04em', textAlign: 'right' }}>ACTIONS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {blogs.map((blog) => (
-                                        <tr key={blog.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                            <td style={{ padding: '16px 24px', fontSize: 15, fontWeight: 600, color: '#0f172a' }}>{blog.title}</td>
-                                            <td style={{ padding: '16px 24px', fontSize: 14, color: '#64748b' }}><span style={{ background: '#f1f5f9', padding: '4px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600 }}>{blog.category}</span></td>
-                                            <td style={{ padding: '16px 24px', fontSize: 14, color: '#64748b' }}>{blog.read_time}</td>
-                                            <td style={{ padding: '16px 24px', fontSize: 14, color: '#64748b' }}>{blog.featured ? '✅ Yes' : '❌ No'}</td>
+                                        <tr key={blog.id} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s' }}>
+                                            <td style={{ padding: '16px 24px' }}>
+                                                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '14.5px', marginBottom: 3 }}>
+                                                    {blog.title}
+                                                </div>
+                                                <div style={{ fontSize: '12.5px', color: '#64748b', maxWidth: 460, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                    {blog.excerpt}
+                                                </div>
+                                            </td>
+
+                                            <td style={{ padding: '16px 24px', fontSize: 14, color: '#64748b' }}>
+                                                <span style={{ background: '#f1f5f9', color: '#334155', padding: '4px 10px', borderRadius: 6, fontSize: 12, fontWeight: 700 }}>
+                                                    {blog.category}
+                                                </span>
+                                            </td>
+
+                                            <td style={{ padding: '16px 24px', fontSize: 13.5, color: '#64748b', fontWeight: 500 }}>
+                                                {blog.read_time || blog.readTime || '5 min read'}
+                                            </td>
+
+                                            <td style={{ padding: '16px 24px' }}>
+                                                {blog.image_url ? (
+                                                    <div style={{ width: 56, height: 36, borderRadius: 6, overflow: 'hidden', border: '1px solid #cbd5e1', position: 'relative' }}>
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img src={blog.image_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                    </div>
+                                                ) : (
+                                                    <span style={{ fontSize: 12, color: '#94a3b8' }}>None</span>
+                                                )}
+                                            </td>
+
+                                            <td style={{ padding: '16px 24px', fontSize: 13.5, color: '#64748b' }}>
+                                                {blog.featured ? (
+                                                    <span style={{ color: '#16a34a', fontWeight: 700 }}>★ Featured</span>
+                                                ) : (
+                                                    <span style={{ color: '#94a3b8' }}>Standard</span>
+                                                )}
+                                            </td>
+
                                             <td style={{ padding: '16px 24px', textAlign: 'right' }}>
-                                                <button onClick={() => handleDelete(blog.id)} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 4 }}>
-                                                    <Trash2 size={18} />
-                                                </button>
+                                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                                                    <button
+                                                        onClick={() => handleStartEdit(blog)}
+                                                        className="btn-action-edit"
+                                                        title="Edit Article & Content"
+                                                    >
+                                                        <Edit3 size={15} />
+                                                        <span>Edit</span>
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDelete(blog.id)}
+                                                        className="btn-action-delete"
+                                                        title="Delete Article"
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -272,11 +538,11 @@ export default function ManageBlogs() {
                     ) : (
                         <div className="empty-state">
                             <FileText size={48} color="#cbd5e1" style={{ marginBottom: 16 }} />
-                            <h3 style={{ fontSize: 18, color: '#334155', marginBottom: 8, fontWeight: '700' }}>No blogs published yet</h3>
-                            <p style={{ color: '#64748b', fontSize: 14, marginBottom: 24, maxWidth: 300, margin: '0 auto 24px' }}>
-                                Start writing your first article to engage with lab owners and boost your SEO.
+                            <h3 style={{ fontSize: 18, color: '#334155', marginBottom: 8, fontWeight: '700' }}>No articles published yet</h3>
+                            <p style={{ color: '#64748b', fontSize: 14, marginBottom: 24, maxWidth: 360, margin: '0 auto 24px' }}>
+                                Create your first clinical article with AI visuals to drive engagement and organic ranking.
                             </p>
-                            <button onClick={() => setIsCreating(true)} className="btn-primary">
+                            <button onClick={handleStartCreate} className="btn-primary">
                                 <Plus size={18} /> Create First Post
                             </button>
                         </div>
@@ -295,9 +561,187 @@ export default function ManageBlogs() {
         .input-group input[type="text"], .input-group select, .input-group textarea { width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid #cbd5e1; outline: none; font-size: 15px; color: #0f172a; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
         .input-group input:focus, .input-group select:focus, .input-group textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
         .input-group textarea { resize: vertical; }
-        
-        .add-media-btn { background: #f1f5f9; border: 1px solid #e2e8f0; color: #475569; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s; }
-        .add-media-btn:hover { background: #e2e8f0; color: #0f172a; }
+
+        /* AI Image Generator Section */
+        .ai-image-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px 24px;
+            gap: 16px;
+        }
+        .ai-image-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .ai-hint {
+            font-size: 13px;
+            color: #64748b;
+            margin: 2px 0 0 0;
+            font-weight: normal;
+            text-transform: none;
+        }
+        .btn-ai-generate {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: #ffffff;
+            font-size: 13.5px;
+            font-weight: 700;
+            padding: 9px 18px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(37,99,235,0.25);
+        }
+        .btn-ai-generate:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(37,99,235,0.35);
+        }
+        .btn-ai-generate:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .ai-status-banner {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        .ai-preview-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .image-preview-card {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            height: 240px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+        .cover-img-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .preview-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(15,23,42,0.85) 0%, transparent 100%);
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .badge-branded {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(37,99,235,0.9);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .btn-remove-img {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(239, 68, 68, 0.9);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-remove-img:hover {
+            background: #dc2626;
+        }
+        .image-empty-placeholder {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+        }
+        .image-empty-placeholder p {
+            margin: 8px 0 4px;
+            font-weight: 700;
+            font-size: 14px;
+            color: #334155;
+        }
+        .image-empty-placeholder span {
+            font-size: 12.5px;
+            color: #64748b;
+            max-width: 440px;
+        }
+        .url-input-container {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .url-input-container input {
+            font-size: 13.5px !important;
+            padding: 8px 12px !important;
+        }
+
+        .btn-action-edit {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #eff6ff;
+            color: #2563eb;
+            border: 1px solid #bfdbfe;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-action-edit:hover {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+        .btn-action-delete {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            transition: all 0.15s;
+        }
+        .btn-action-delete:hover {
+            color: #ef4444;
+            background: #fef2f2;
+        }
 
         .form-actions { display: flex; justify-content: flex-end; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid #f1f5f9; }
         
@@ -317,6 +761,8 @@ export default function ManageBlogs() {
 
         @media (max-width: 768px) {
             .form-grid { grid-template-columns: 1fr; }
+            .ai-image-header { flex-direction: column; align-items: flex-start; }
+            .btn-ai-generate { width: 100%; justify-content: center; }
         }
         `
             }} />

@@ -60,6 +60,10 @@ interface LabInvoice {
         gstin?: string
         contact_person?: string
         contactPerson?: string
+        plan_price?: number | string
+        plan_name?: string
+        plan_period?: string
+        [key: string]: any
     }
 }
 
@@ -375,9 +379,21 @@ export default function AdminInvoicesPage() {
                                     const orderId = inv.order_id || `OD${inv.id}`
                                     const labName = inv.lab?.centre_name || inv.lab?.centreName || inv.lab?.name || 'Laboratory User'
                                     const city = inv.lab?.city || inv.lab?.state || 'India'
-                                    const taxable = Number(inv.base_amount) || 0
-                                    const gstVal = (Number(inv.cgst_amount) || 0) + (Number(inv.sgst_amount) || 0) + (Number(inv.igst_amount) || 0)
-                                    const total = Number(inv.total_amount) || (taxable + gstVal)
+                                    const is6M = Boolean(
+                                        inv.description?.toLowerCase().includes('6 month') ||
+                                        inv.description?.toLowerCase().includes('6-month') ||
+                                        inv.description?.toLowerCase().includes('semi-annual') ||
+                                        Number(inv.base_amount) === 3999 ||
+                                        Number(inv.base_amount) === 2499 ||
+                                        Number(inv.lab?.plan_price) === 3999 ||
+                                        inv.lab?.plan_name?.toLowerCase().includes('6 month') ||
+                                        inv.lab?.plan_name?.toLowerCase().includes('6-month') ||
+                                        inv.lab?.plan_period?.toLowerCase().includes('6 month')
+                                    )
+                                    const rawBase = Number(inv.base_amount) || 0
+                                    const taxable = (rawBase > 0 && !(is6M && rawBase === 5999)) ? rawBase : (is6M ? 3999 : 5999)
+                                    const gstVal = Math.round(taxable * 0.18 * 100) / 100
+                                    const total = Math.round(taxable * 1.18 * 100) / 100
 
                                     return (
                                         <tr key={inv.id}>
@@ -532,42 +548,66 @@ export default function AdminInvoicesPage() {
             {selectedInvoice && (
                 <div className="invoice-modal-backdrop" onClick={() => setSelectedInvoice(null)}>
                     <div onClick={(e) => e.stopPropagation()} className="animate-scale-in flex justify-center w-full max-w-[900px]">
-                        <SubscriptionTaxInvoiceSheet
-                            invoice={{
-                                id: selectedInvoice.id,
-                                orderId: selectedInvoice.order_id,
-                                invoiceNumber: selectedInvoice.invoice_number,
-                                invoiceDate: selectedInvoice.invoice_date,
-                                createdAt: (selectedInvoice as any).created_at || (selectedInvoice as any).createdAt,
-                                planName: selectedInvoice.description || 'Enterprise Annual Plan',
-                                description: selectedInvoice.description,
-                                sacCode: selectedInvoice.sac_code || '998314',
-                                baseAmount: Number(selectedInvoice.base_amount) || 5999,
-                                discount: Number(selectedInvoice.discount_amount) || 0,
-                                cgstRate: Number(selectedInvoice.cgst_rate) || 9,
-                                cgstAmount: Number(selectedInvoice.cgst_amount) || 0,
-                                sgstRate: Number(selectedInvoice.sgst_rate) || 9,
-                                sgstAmount: Number(selectedInvoice.sgst_amount) || 0,
-                                igstRate: Number(selectedInvoice.igst_rate) || 18,
-                                igstAmount: Number(selectedInvoice.igst_amount) || 0,
-                                totalAmount: Number(selectedInvoice.total_amount) || 7078.82,
-                                status: selectedInvoice.status || 'PAID',
-                                paymentMethod: selectedInvoice.payment_method || 'Online PayU Checkout',
-                                transactionId: selectedInvoice.payment_reference,
-                                customer: {
-                                    name: selectedInvoice.lab?.centre_name || selectedInvoice.lab?.centreName || selectedInvoice.lab?.name || 'Laboratory User',
-                                    contactPerson: selectedInvoice.lab?.contact_person || selectedInvoice.lab?.contactPerson || selectedInvoice.lab?.name,
-                                    address: selectedInvoice.lab?.address,
-                                    city: selectedInvoice.lab?.city,
-                                    state: selectedInvoice.lab?.state || 'Uttar Pradesh',
-                                    pincode: selectedInvoice.lab?.pincode,
-                                    gstin: selectedInvoice.lab?.gstin,
-                                    phone: selectedInvoice.lab?.phone,
-                                    email: selectedInvoice.lab?.email
-                                }
-                            }}
-                            onClose={() => setSelectedInvoice(null)}
-                        />
+                        {(() => {
+                            const isSelected6M = Boolean(
+                                selectedInvoice.description?.toLowerCase().includes('6 month') ||
+                                selectedInvoice.description?.toLowerCase().includes('6-month') ||
+                                selectedInvoice.description?.toLowerCase().includes('semi-annual') ||
+                                Number(selectedInvoice.base_amount) === 3999 ||
+                                Number(selectedInvoice.base_amount) === 2499 ||
+                                Number(selectedInvoice.lab?.plan_price) === 3999 ||
+                                selectedInvoice.lab?.plan_name?.toLowerCase().includes('6 month') ||
+                                selectedInvoice.lab?.plan_name?.toLowerCase().includes('6-month') ||
+                                selectedInvoice.lab?.plan_period?.toLowerCase().includes('6 month')
+                            )
+                            const selBase = Number(selectedInvoice.base_amount) || 0
+                            const effectiveBase = (selBase > 0 && !(isSelected6M && selBase === 5999))
+                                ? selBase
+                                : (isSelected6M ? 3999 : 5999)
+                            const effectiveCgst = Math.round(effectiveBase * 0.09 * 100) / 100
+                            const effectiveSgst = Math.round(effectiveBase * 0.09 * 100) / 100
+                            const effectiveTotal = Math.round(effectiveBase * 1.18 * 100) / 100
+
+                            return (
+                                <SubscriptionTaxInvoiceSheet
+                                    invoice={{
+                                        id: selectedInvoice.id,
+                                        orderId: selectedInvoice.order_id,
+                                        invoiceNumber: selectedInvoice.invoice_number,
+                                        invoiceDate: selectedInvoice.invoice_date,
+                                        createdAt: (selectedInvoice as any).created_at || (selectedInvoice as any).createdAt,
+                                        planName: selectedInvoice.description || (isSelected6M ? '6 Months Professional Plan' : 'Enterprise Annual Plan'),
+                                        planDuration: isSelected6M ? '6_MONTHS' : '1_YEAR',
+                                        description: selectedInvoice.description,
+                                        sacCode: selectedInvoice.sac_code || '998314',
+                                        baseAmount: effectiveBase,
+                                        discount: Number(selectedInvoice.discount_amount) || 0,
+                                        cgstRate: Number(selectedInvoice.cgst_rate) || 9,
+                                        cgstAmount: effectiveCgst,
+                                        sgstRate: Number(selectedInvoice.sgst_rate) || 9,
+                                        sgstAmount: effectiveSgst,
+                                        igstRate: Number(selectedInvoice.igst_rate) || 18,
+                                        igstAmount: 0,
+                                        totalAmount: (isSelected6M && (Number(selectedInvoice.total_amount) === 7078.82 || Number(selectedInvoice.total_amount) === 7079)) ? effectiveTotal : (Number(selectedInvoice.total_amount) || effectiveTotal),
+                                        status: selectedInvoice.status || 'PAID',
+                                        paymentMethod: selectedInvoice.payment_method || 'Online PayU Checkout',
+                                        transactionId: selectedInvoice.payment_reference,
+                                        customer: {
+                                            name: selectedInvoice.lab?.centre_name || selectedInvoice.lab?.centreName || selectedInvoice.lab?.name || 'Laboratory User',
+                                            contactPerson: selectedInvoice.lab?.contact_person || selectedInvoice.lab?.contactPerson || selectedInvoice.lab?.name,
+                                            address: selectedInvoice.lab?.address,
+                                            city: selectedInvoice.lab?.city,
+                                            state: selectedInvoice.lab?.state || 'Uttar Pradesh',
+                                            pincode: selectedInvoice.lab?.pincode,
+                                            gstin: selectedInvoice.lab?.gstin,
+                                            phone: selectedInvoice.lab?.phone,
+                                            email: selectedInvoice.lab?.email
+                                        }
+                                    }}
+                                    onClose={() => setSelectedInvoice(null)}
+                                />
+                            )
+                        })()}
                     </div>
                 </div>
             )}

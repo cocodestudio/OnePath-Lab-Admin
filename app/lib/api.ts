@@ -3,33 +3,25 @@ export function getAdminApiBaseUrl(): string {
     const cached = localStorage.getItem('admin_api_base_url');
     if (cached) return cached;
   }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 }
 
 /**
- * Robust fetch wrapper with automatic port fallback between 8001, 8000, and 127.0.0.1.
- * Prevents "Failed to fetch" when `php artisan serve` binds to port 8001 instead of 8000.
+ * Robust fetch wrapper with automatic port fallback between 8000, 8001, and 127.0.0.1.
+ * Prevents "Failed to fetch" when `php artisan serve` binds to port 8000 or 8001.
  */
 export async function fetchAdminApi(endpoint: string, options: RequestInit = {}): Promise<Response> {
   const currentBase = getAdminApiBaseUrl();
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
 
   // Build ordered list of candidate URLs
-  const candidateUrls: string[] = [currentBase];
-
-  if (currentBase.includes('8001')) {
-    candidateUrls.push(currentBase.replace('8001', '8000'));
-    candidateUrls.push('http://127.0.0.1:8001');
-    candidateUrls.push('http://127.0.0.1:8000');
-  } else if (currentBase.includes('8000')) {
-    candidateUrls.push(currentBase.replace('8000', '8001'));
-    candidateUrls.push('http://127.0.0.1:8001');
-    candidateUrls.push('http://127.0.0.1:8000');
-  } else {
-    candidateUrls.push('http://localhost:8001');
-    candidateUrls.push('http://localhost:8000');
-    candidateUrls.push('http://127.0.0.1:8001');
-  }
+  const candidateUrls: string[] = [
+    currentBase,
+    'http://localhost:8000',
+    'http://127.0.0.1:8000',
+    'http://localhost:8001',
+    'http://127.0.0.1:8001',
+  ];
 
   let lastError: any = null;
 

@@ -66,10 +66,22 @@ export function SubscriptionTaxInvoiceSheet({
     invoice.planDuration === "6_MONTHS" ||
     (invoice.description || "").toLowerCase().includes("6-month") ||
     (invoice.description || "").toLowerCase().includes("6 month") ||
+    (invoice.description || "").toLowerCase().includes("semi-annual") ||
     invoice.baseAmount === 3999 ||
     invoice.baseAmount === 2499;
 
-  const base = invoice.baseAmount || (isSixMonths ? 3999.0 : 5999.0);
+  let base = invoice.baseAmount;
+  if (isSixMonths) {
+    // If it's a 6-month plan and base was defaulted to 5999 or 0, enforce 3999
+    if (!base || base === 5999 || base === 0) {
+      base = 3999.0;
+    }
+  } else {
+    if (!base || base === 0) {
+      base = 5999.0;
+    }
+  }
+
   const discount = invoice.discount || 0.0;
   const taxable = base - discount;
 
@@ -84,8 +96,10 @@ export function SubscriptionTaxInvoiceSheet({
     sgstAmt = Math.round(taxable * 0.09 * 100) / 100;
   }
 
-  const calculatedTotal = taxable + cgstAmt + sgstAmt + igstAmt;
-  const total = invoice.totalAmount || calculatedTotal;
+  const calculatedTotal = Math.round((taxable + cgstAmt + sgstAmt + igstAmt) * 100) / 100;
+  const total = (isSixMonths && (invoice.totalAmount === 7078.82 || invoice.totalAmount === 7079))
+    ? calculatedTotal
+    : (invoice.totalAmount || calculatedTotal);
 
   // Invoice & Order Identifiers (Flipkart Exact Styling)
   const rawId =
