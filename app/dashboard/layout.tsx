@@ -48,8 +48,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     const handleLogout = () => {
         localStorage.removeItem('admin_token')
-        document.cookie = "admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;"
-        router.push('/')
+        document.cookie = "admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;"
+        if (typeof window !== 'undefined') {
+            window.location.href = '/'
+        } else {
+            router.push('/')
+        }
     }
 
     if (!mounted) return null
