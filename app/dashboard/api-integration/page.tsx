@@ -30,10 +30,10 @@ export default function ApiIntegrationPage() {
     const [saving, setSaving] = useState(false)
     const [data, setData] = useState<ApiIntegrationData | null>(null)
     const [mode, setMode] = useState<'live' | 'test'>('live')
-    const [testKey, setTestKey] = useState('Gg5AY9')
-    const [testSalt, setTestSalt] = useState('pPojnk4nhHInXJj5DUdGkUxCondLoeon')
-    const [liveKey, setLiveKey] = useState('APWZ1b')
-    const [liveSalt, setLiveSalt] = useState('BUxCOK9C7lvuMKATrCOVgGKFJEavfuvb')
+    const [testKey, setTestKey] = useState('')
+    const [testSalt, setTestSalt] = useState('')
+    const [liveKey, setLiveKey] = useState('')
+    const [liveSalt, setLiveSalt] = useState('')
 
     const [copiedField, setCopiedField] = useState<string | null>(null)
     const [successMsg, setSuccessMsg] = useState<string | null>(null)
@@ -60,9 +60,9 @@ export default function ApiIntegrationPage() {
                 setData(json.data)
                 setMode(json.data.mode || 'live')
                 if (json.data.test_credentials?.key) setTestKey(json.data.test_credentials.key)
-                if (json.data.test_credentials?.salt) setTestSalt(json.data.test_credentials.salt)
+                setTestSalt(json.data.test_credentials?.salt || '')
                 if (json.data.live_credentials?.key) setLiveKey(json.data.live_credentials.key)
-                if (json.data.live_credentials?.salt) setLiveSalt(json.data.live_credentials.salt)
+                setLiveSalt(json.data.live_credentials?.salt || '')
             }
         } catch (err: any) {
             console.error('Failed to load API integration settings:', err)
@@ -89,10 +89,6 @@ export default function ApiIntegrationPage() {
                 },
                 body: JSON.stringify({
                     mode: newMode,
-                    test_key: testKey,
-                    test_salt: testSalt,
-                    live_key: liveKey,
-                    live_salt: liveSalt,
                 })
             })
 
@@ -129,9 +125,9 @@ export default function ApiIntegrationPage() {
                 body: JSON.stringify({
                     mode,
                     test_key: testKey,
-                    test_salt: testSalt,
+                    ...(testSalt && !testSalt.includes('••••') ? { test_salt: testSalt } : {}),
                     live_key: liveKey,
-                    live_salt: liveSalt,
+                    ...(liveSalt && !liveSalt.includes('••••') ? { live_salt: liveSalt } : {}),
                 })
             })
 

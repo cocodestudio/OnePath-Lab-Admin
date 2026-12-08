@@ -34,6 +34,14 @@ interface RichTextEditorProps {
     disabled?: boolean
 }
 
+const sanitizeEditorHtml = (dirty: string): string =>
+    String(dirty || '')
+        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+        .replace(/<iframe\b[^>]*>(?:[\s\S]*?<\/iframe>)?/gi, '')
+        .replace(/<(?:object|embed|svg|math|form|meta)\b[^>]*>(?:[\s\S]*?<\/(?:object|embed|svg|math|form)>)?/gi, '')
+        .replace(/[\s/\\"'`]+on[a-zA-Z0-9_]+\s*=\s*(?:'[^']*'|"[^"]*"|`[^`]*`|[^\s>]+)/gi, '')
+        .replace(/(href|src|xlink:href|action)\s*=\s*(['"]?)\s*(?:&#?\w+;|\s)*(?:javascript|vbscript):/gi, '$1=$2about:blank#blocked:')
+
 export default function RichTextEditor({
     value,
     onChange,
@@ -48,10 +56,11 @@ export default function RichTextEditor({
     // Sync content into contentEditable only when needed to prevent cursor jumping
     useEffect(() => {
         if (!editorRef.current) return
-        if (editorRef.current.innerHTML !== (value || '')) {
-            editorRef.current.innerHTML = value || ''
+        const safeVal = sanitizeEditorHtml(value || '')
+        if (editorRef.current.innerHTML !== safeVal) {
+            editorRef.current.innerHTML = safeVal
         }
-        updateWordCount(value || '')
+        updateWordCount(safeVal)
     }, [value])
 
     const updateWordCount = (text: string) => {
@@ -132,9 +141,10 @@ export default function RichTextEditor({
     const toggleHtmlView = () => {
         if (isHtmlMode) {
             // Switching back to visual
-            onChange(htmlSource)
+            const safeSource = sanitizeEditorHtml(htmlSource)
+            onChange(safeSource)
             if (editorRef.current) {
-                editorRef.current.innerHTML = htmlSource
+                editorRef.current.innerHTML = safeSource
             }
             setIsHtmlMode(false)
         } else {

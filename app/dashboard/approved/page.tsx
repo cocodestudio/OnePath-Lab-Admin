@@ -30,6 +30,7 @@ import {
     KeyRound
 } from 'lucide-react'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
+import { LabCatalogModal } from '@/app/components/LabCatalogModal'
 
 // Module-level in-memory cache for instant 0ms transitions
 let memoryApprovedLabsCache: any[] | null = null
@@ -121,6 +122,8 @@ export default function ApprovedLabs() {
             window.removeEventListener('admin-global-search', handleGlobalSearch)
         }
     }, [])
+
+    const [catalogModalLab, setCatalogModalLab] = useState<any | null>(null)
 
     const toggleExpand = (id: number) => {
         setExpandedLabId(expandedLabId === id ? null : id)
@@ -617,6 +620,12 @@ export default function ApprovedLabs() {
                                                                     <span>Central Lab: <strong>{lab.parent_lab_name}</strong></span>
                                                                 </div>
                                                             )}
+                                                            {(lab.catalog_profile || lab.lab?.catalog_profile) && (lab.catalog_profile || lab.lab?.catalog_profile) !== 'FULL_CATALOG' && (
+                                                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, padding: '2px 7px', borderRadius: 6, background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', fontSize: 10.5, fontWeight: 700 }}>
+                                                                    <SlidersHorizontal size={10} />
+                                                                    <span>{String(lab.catalog_profile || lab.lab?.catalog_profile).replace(/_/g, ' ')}</span>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </td>
@@ -660,6 +669,15 @@ export default function ApprovedLabs() {
                                                         >
                                                             <Crown size={13} color="#d97706" />
                                                             <span>Plan</span>
+                                                        </button>
+
+                                                        <button
+                                                            className="btn-action btn-catalog"
+                                                            onClick={() => setCatalogModalLab(lab)}
+                                                            title="Configure Visible Test Departments (Pathology Only / Custom)"
+                                                        >
+                                                            <SlidersHorizontal size={13} color="#059669" />
+                                                            <span>Tests</span>
                                                         </button>
 
                                                         <button
@@ -1231,6 +1249,32 @@ export default function ApprovedLabs() {
                 </div>
             )}
 
+            <LabCatalogModal
+                lab={catalogModalLab}
+                onClose={() => setCatalogModalLab(null)}
+                onSaved={(updated) => {
+                    setLabs((prev) =>
+                        prev.map((l) => {
+                            const matchLab = String(l.lab_id || l.lab?.id || '') === String(updated.lab_id)
+                            return matchLab
+                                ? {
+                                      ...l,
+                                      catalog_profile: updated.catalog_profile,
+                                      allowed_test_categories: updated.allowed_test_categories,
+                                      lab: l.lab
+                                          ? {
+                                                ...l.lab,
+                                                catalog_profile: updated.catalog_profile,
+                                                allowed_test_categories: updated.allowed_test_categories,
+                                            }
+                                          : l.lab,
+                                  }
+                                : l
+                        })
+                    )
+                }}
+            />
+
             <style dangerouslySetInnerHTML={{
                 __html: `
         .approved-container { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 100%; overflow-x: hidden; }
@@ -1330,6 +1374,8 @@ export default function ApprovedLabs() {
         .btn-action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 9px; border-radius: 8px; font-size: 12px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; }
         .btn-plan { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
         .btn-plan:hover { background: #fde68a; }
+        .btn-catalog { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .btn-catalog:hover { background: #d1fae5; }
         .btn-view { background: #f1f5f9; color: #475569; }
         .btn-view:hover { background: #e2e8f0; color: #0f172a; }
         .btn-suspend { background: #fff1f2; color: #e11d48; border: 1px solid #ffe4e6; }
