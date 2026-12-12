@@ -383,15 +383,17 @@ export default function AdminInvoicesPage() {
                                         inv.description?.toLowerCase().includes('6 month') ||
                                         inv.description?.toLowerCase().includes('6-month') ||
                                         inv.description?.toLowerCase().includes('semi-annual') ||
+                                        Number(inv.base_amount) === 17099 ||
                                         Number(inv.base_amount) === 3999 ||
                                         Number(inv.base_amount) === 2499 ||
+                                        Number(inv.lab?.plan_price) === 17099 ||
                                         Number(inv.lab?.plan_price) === 3999 ||
                                         inv.lab?.plan_name?.toLowerCase().includes('6 month') ||
                                         inv.lab?.plan_name?.toLowerCase().includes('6-month') ||
                                         inv.lab?.plan_period?.toLowerCase().includes('6 month')
                                     )
                                     const rawBase = Number(inv.base_amount) || 0
-                                    const taxable = (rawBase > 0 && !(is6M && rawBase === 5999)) ? rawBase : (is6M ? 3999 : 5999)
+                                    const taxable = (rawBase > 0 && !(is6M && (rawBase === 29000 || rawBase === 5999))) ? rawBase : (is6M ? 17099 : 29000)
                                     const gstVal = Math.round(taxable * 0.18 * 100) / 100
                                     const total = Math.round(taxable * 1.18 * 100) / 100
 
@@ -553,17 +555,19 @@ export default function AdminInvoicesPage() {
                                 selectedInvoice.description?.toLowerCase().includes('6 month') ||
                                 selectedInvoice.description?.toLowerCase().includes('6-month') ||
                                 selectedInvoice.description?.toLowerCase().includes('semi-annual') ||
+                                Number(selectedInvoice.base_amount) === 17099 ||
                                 Number(selectedInvoice.base_amount) === 3999 ||
                                 Number(selectedInvoice.base_amount) === 2499 ||
+                                Number(selectedInvoice.lab?.plan_price) === 17099 ||
                                 Number(selectedInvoice.lab?.plan_price) === 3999 ||
                                 selectedInvoice.lab?.plan_name?.toLowerCase().includes('6 month') ||
                                 selectedInvoice.lab?.plan_name?.toLowerCase().includes('6-month') ||
                                 selectedInvoice.lab?.plan_period?.toLowerCase().includes('6 month')
                             )
                             const selBase = Number(selectedInvoice.base_amount) || 0
-                            const effectiveBase = (selBase > 0 && !(isSelected6M && selBase === 5999))
+                            const effectiveBase = (selBase > 0 && !(isSelected6M && (selBase === 29000 || selBase === 5999)))
                                 ? selBase
-                                : (isSelected6M ? 3999 : 5999)
+                                : (isSelected6M ? 17099 : 29000)
                             const effectiveCgst = Math.round(effectiveBase * 0.09 * 100) / 100
                             const effectiveSgst = Math.round(effectiveBase * 0.09 * 100) / 100
                             const effectiveTotal = Math.round(effectiveBase * 1.18 * 100) / 100
@@ -588,7 +592,7 @@ export default function AdminInvoicesPage() {
                                         sgstAmount: effectiveSgst,
                                         igstRate: Number(selectedInvoice.igst_rate) || 18,
                                         igstAmount: 0,
-                                        totalAmount: (isSelected6M && (Number(selectedInvoice.total_amount) === 7078.82 || Number(selectedInvoice.total_amount) === 7079)) ? effectiveTotal : (Number(selectedInvoice.total_amount) || effectiveTotal),
+                                        totalAmount: (isSelected6M && (Number(selectedInvoice.total_amount) === 34220 || Number(selectedInvoice.total_amount) === 7078.82 || Number(selectedInvoice.total_amount) === 7079)) ? effectiveTotal : (Number(selectedInvoice.total_amount) || effectiveTotal),
                                         status: selectedInvoice.status || 'PAID',
                                         paymentMethod: selectedInvoice.payment_method || 'Online PayU Checkout',
                                         transactionId: selectedInvoice.payment_reference,

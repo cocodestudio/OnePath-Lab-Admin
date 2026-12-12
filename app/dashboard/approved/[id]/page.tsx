@@ -61,7 +61,7 @@ export default function ApprovedLabSettingsPage() {
   const [subTab, setSubTab] = useState<'presets' | 'exact_date' | 'quick_adjust'>('presets')
   const [planType, setPlanType] = useState<'6month' | '1year' | 'trial_7' | 'custom'>('1year')
   const [customDays, setCustomDays] = useState<number>(30)
-  const [customPrice, setCustomPrice] = useState<number>(5999)
+  const [customPrice, setCustomPrice] = useState<number>(29000)
   const [exactExpiryDate, setExactExpiryDate] = useState<string>('')
   const [deltaDays, setDeltaDays] = useState<number>(7)
   const [paymentRef, setPaymentRef] = useState<string>('')
@@ -273,10 +273,10 @@ export default function ApprovedLabSettingsPage() {
         payload.delta_days = deltaDays
         payload.price = customPrice || 0
       } else {
-        let price = 5999
+        let price = 29000
         let durationDays = 365
         if (planType === '6month') {
-          price = 3999
+          price = 17099
           durationDays = 180
         } else if (planType === 'trial_7') {
           price = 0
@@ -719,14 +719,14 @@ export default function ApprovedLabSettingsPage() {
             {subTab === 'presets' && (
               <>
                 <div className="plans-grid">
-                  <div onClick={() => { setPlanType('1year'); setCustomPrice(5999) }} className={`plan-tile ${planType === '1year' ? 'active' : ''}`}>
-                    <div className="tile-top">1 Year Enterprise</div>
-                    <div className="tile-price">₹5,999</div>
+                  <div onClick={() => { setPlanType('1year'); setCustomPrice(29000) }} className={`plan-tile ${planType === '1year' ? 'active' : ''}`}>
+                    <div className="tile-top">1 Year Pro</div>
+                    <div className="tile-price">₹29,000</div>
                     <div className="tile-sub">+365 Days</div>
                   </div>
-                  <div onClick={() => { setPlanType('6month'); setCustomPrice(3999) }} className={`plan-tile ${planType === '6month' ? 'active' : ''}`}>
-                    <div className="tile-top">6 Months Standard</div>
-                    <div className="tile-price">₹3,999</div>
+                  <div onClick={() => { setPlanType('6month'); setCustomPrice(17099) }} className={`plan-tile ${planType === '6month' ? 'active' : ''}`}>
+                    <div className="tile-top">6 Months Growth</div>
+                    <div className="tile-price">₹17,099</div>
                     <div className="tile-sub">+180 Days</div>
                   </div>
                   <div onClick={() => { setPlanType('trial_7'); setCustomPrice(0) }} className={`plan-tile ${planType === 'trial_7' ? 'active green' : ''}`}>

@@ -67,18 +67,19 @@ export function SubscriptionTaxInvoiceSheet({
     (invoice.description || "").toLowerCase().includes("6-month") ||
     (invoice.description || "").toLowerCase().includes("6 month") ||
     (invoice.description || "").toLowerCase().includes("semi-annual") ||
+    invoice.baseAmount === 17099 ||
     invoice.baseAmount === 3999 ||
     invoice.baseAmount === 2499;
 
   let base = invoice.baseAmount;
   if (isSixMonths) {
-    // If it's a 6-month plan and base was defaulted to 5999 or 0, enforce 3999
-    if (!base || base === 5999 || base === 0) {
-      base = 3999.0;
+    // If it's a 6-month plan and base was defaulted to 1-year or 0, enforce 17099
+    if (!base || base === 29000 || base === 5999 || base === 0) {
+      base = 17099.0;
     }
   } else {
     if (!base || base === 0) {
-      base = 5999.0;
+      base = 29000.0;
     }
   }
 
@@ -97,7 +98,7 @@ export function SubscriptionTaxInvoiceSheet({
   }
 
   const calculatedTotal = Math.round((taxable + cgstAmt + sgstAmt + igstAmt) * 100) / 100;
-  const total = (isSixMonths && (invoice.totalAmount === 7078.82 || invoice.totalAmount === 7079))
+  const total = (isSixMonths && (invoice.totalAmount === 34220 || invoice.totalAmount === 7078.82 || invoice.totalAmount === 7079))
     ? calculatedTotal
     : (invoice.totalAmount || calculatedTotal);
 
