@@ -1,6 +1,10 @@
 'use client'
 import React, { useState, useEffect, useMemo } from 'react'
-import { X, CheckCircle2, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import X from '@icons-d2/react/icons/close-circle-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import Search from '@icons-d2/react/icons/magnifier-linear'
+import SlidersHorizontal from '@icons-d2/react/icons/tuning-2-linear'
+import Sparkles from '@icons-d2/react/icons/stars-minimalistic-linear'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 interface CategoryInfo {
@@ -170,9 +174,9 @@ export function LabCatalogModal({ lab, onClose, onSaved }: LabCatalogModalProps)
       title: 'Pathology + Radiology',
       subtitle: 'All Core Pathology + X-Ray, USG, CT, MRI & ECG (~1,146 tests)',
       badge: 'Diagnostic Centre',
-      color: '#2563eb',
-      bg: '#eff6ff',
-      border: '#bfdbfe',
+      color: '#185e48',
+      bg: '#ecfdf5',
+      border: '#a7f3d0',
     },
     {
       key: 'FULL_CATALOG',
@@ -286,7 +290,7 @@ export function LabCatalogModal({ lab, onClose, onSaved }: LabCatalogModalProps)
                 <button
                   type="button"
                   onClick={() => selectGroup('Radiology & Cardiology')}
-                  style={{ fontSize: '11px', fontWeight: 700, padding: '4px 8px', borderRadius: '6px', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', cursor: 'pointer' }}
+                  style={{ fontSize: '11px', fontWeight: 700, padding: '4px 8px', borderRadius: '6px', background: '#ecfdf5', color: '#185e48', border: '1px solid #a7f3d0', cursor: 'pointer' }}
                 >
                   + Radiology Group
                 </button>
@@ -351,7 +355,7 @@ export function LabCatalogModal({ lab, onClose, onSaved }: LabCatalogModalProps)
                               toggleCategory(cat.name)
                             }
                           }}
-                          style={{ accentColor: '#2563eb', cursor: 'pointer' }}
+                          style={{ accentColor: '#185e48', cursor: 'pointer' }}
                         />
                         <span title={cat.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{cat.name}</span>
                       </span>

@@ -1,6 +1,9 @@
 'use client'
 import React, { useEffect, useState } from 'react'
-import { Building, Hourglass, CheckCircle, TrendingUp } from 'lucide-react'
+import Building from '@icons-d2/react/icons/buildings-linear'
+import Hourglass from '@icons-d2/react/icons/hourglass-linear'
+import CheckCircle from '@icons-d2/react/icons/check-circle-linear'
+import TrendingUp from '@icons-d2/react/icons/graph-up-linear'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 // Module-level in-memory cache for 0ms transitions
@@ -84,32 +87,32 @@ export default function DashboardOverview() {
     }, [])
 
     const statCards = [
-        { label: 'Total Registered Labs', value: stats.totalLabs, icon: <Building size={24} color="#3b82f6" />, bg: '#eff6ff' },
-        { label: 'Pending Approvals', value: stats.pending, icon: <Hourglass size={24} color="#f59e0b" />, bg: '#fef3c7' },
-        { label: 'Active Subscriptions', value: stats.active, icon: <CheckCircle size={24} color="#10b981" />, bg: '#d1fae5' },
+        { label: 'Total Registered Labs', value: stats.totalLabs, icon: <Building size={22} color="#185e48" />, bg: '#ecfdf5' },
+        { label: 'Pending Approvals', value: stats.pending, icon: <Hourglass size={22} color="#b45309" />, bg: '#fef3c7' },
+        { label: 'Active Subscriptions', value: stats.active, icon: <CheckCircle size={22} color="#0f766e" />, bg: '#ccfbf1' },
     ]
 
     return (
         <div className="overview-container animate-fade-in">
-            <div style={{ marginBottom: 32 }}>
-                <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em' }}>
+            <div style={{ marginBottom: 24 }}>
+                <h1 style={{ fontSize: 24, fontWeight: 700, color: '#101f1a', fontFamily: "'IBM Plex Sans', sans-serif", letterSpacing: '-0.02em' }}>
                     System Overview
                 </h1>
-                <p style={{ color: '#64748b', fontSize: 15 }}>Welcome back! Here is what's happening across OnePath Lab today.</p>
+                <p style={{ color: '#52635d', fontSize: 14 }}>Welcome back! Here is what's happening across OnePath Lab today.</p>
             </div>
 
             {error && (
-                <p style={{ color: '#ef4444', fontSize: 14, marginBottom: 16 }}>{error}</p>
+                <p style={{ color: '#dc2626', fontSize: 14, marginBottom: 16 }}>{error}</p>
             )}
 
             <div className="stats-grid">
                 {loading && !memoryDashboardStats ? (
                     [...Array(3)].map((_, i) => (
                         <div key={i} className="stat-card">
-                            <div className="skeleton-shimmer" style={{ width: 56, height: 56, borderRadius: 14, flexShrink: 0 }}></div>
+                            <div className="skeleton-box" style={{ width: 52, height: 52, borderRadius: 6, flexShrink: 0 }}></div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
-                                <div className="skeleton-shimmer" style={{ width: '65%', height: 13, borderRadius: 4 }}></div>
-                                <div className="skeleton-shimmer" style={{ width: '40%', height: 28, borderRadius: 6 }}></div>
+                                <div className="skeleton-box" style={{ width: '65%', height: 13, borderRadius: 4 }}></div>
+                                <div className="skeleton-box" style={{ width: '40%', height: 28, borderRadius: 4 }}></div>
                             </div>
                         </div>
                     ))
@@ -129,33 +132,24 @@ export default function DashboardOverview() {
             </div>
 
             <div className="quick-actions-box">
-                <TrendingUp size={32} color="#94a3b8" style={{ marginBottom: 16 }} />
-                <h3 style={{ fontSize: 18, color: '#334155', marginBottom: 8, fontWeight: '700' }}>Ready to manage labs?</h3>
-                <p style={{ color: '#64748b', fontSize: 14 }}>Navigate to "Pending Approvals" from the sidebar to start reviewing new lab requests.</p>
+                <TrendingUp size={30} color="#52635d" style={{ marginBottom: 14 }} />
+                <h3 style={{ fontSize: 17, color: '#101f1a', marginBottom: 8, fontWeight: 700 }}>Ready to manage labs?</h3>
+                <p style={{ color: '#52635d', fontSize: 14 }}>Navigate to "Pending Approvals" from the sidebar to start reviewing new lab requests.</p>
             </div>
 
             <style dangerouslySetInnerHTML={{
                 __html: `
         .overview-container { display: flex; flex-direction: column; gap: 20px; }
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 32px; }
-        .stat-card { background: #fff; border: 1px solid #e2e8f0; padding: 24px; border-radius: 16px; display: flex; align-items: center; gap: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); transition: transform 0.2s ease; }
-        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); }
-        .stat-icon-wrap { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #ffffff; border: 1px solid #e5e8e6; padding: 20px; border-radius: 8px; display: flex; align-items: center; gap: 16px; }
+        .stat-icon-wrap { width: 52px; height: 52px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .stat-info { display: flex; flex-direction: column; gap: 4px; }
-        .stat-label { font-size: 13px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
-        .stat-value { font-size: 28px; font-weight: 800; color: #0f172a; font-family: 'Inter', sans-serif; line-height: 1; letter-spacing: -0.02em; }
-        .quick-actions-box { background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 60px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
-        .skeleton-shimmer {
-            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
-            background-size: 200% 100%;
-            animation: shimmer 1.5s infinite;
-        }
-        @keyframes shimmer {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
-        }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .stat-label { font-size: 12px; font-weight: 700; color: #52635d; text-transform: uppercase; letter-spacing: 0.04em; }
+        .stat-value { font-size: 28px; font-weight: 700; color: #101f1a; font-family: 'IBM Plex Sans', sans-serif; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+        .quick-actions-box { background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 48px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        .skeleton-box { background: #eef1ef; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         `
             }} />
         </div>

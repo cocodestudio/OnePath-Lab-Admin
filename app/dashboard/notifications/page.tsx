@@ -1,6 +1,12 @@
 'use client'
 import React, { useState, useEffect } from 'react'
-import { Bell, Send, CheckCircle2, AlertTriangle, LifeBuoy, Users, Radio, Loader2, Sparkles, Megaphone } from 'lucide-react'
+import Send from '@icons-d2/react/icons/send-square-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import AlertTriangle from '@icons-d2/react/icons/danger-triangle-linear'
+import Users from '@icons-d2/react/icons/users-group-rounded-linear'
+import Radio from '@icons-d2/react/icons/transmission-circle-linear'
+import Loader2 from '@icons-d2/react/icons/refresh-linear'
+import Megaphone from '@icons-d2/react/icons/bell-ring-linear'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 export default function BroadcastNotifications() {
@@ -89,12 +95,12 @@ export default function BroadcastNotifications() {
     }
 
     return (
-        <div className="notifications-container animate-fade-in" style={{ padding: '24px 32px' }}>
+        <div className="notifications-container animate-fade-in">
             <div className="page-header" style={{ marginBottom: 24 }}>
-                <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Megaphone size={28} color="#2563eb" /> Broadcast Notifications
+                <h1 style={{ fontSize: 24, fontWeight: 700, color: '#101f1a', fontFamily: "'IBM Plex Sans', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Megaphone size={24} color="#185e48" /> Broadcast Notifications
                 </h1>
-                <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>
+                <p style={{ color: '#52635d', fontSize: 14, marginTop: 4 }}>
                     Push live announcements, critical system alerts, and updates to all laboratory portals or specific lab accounts.
                 </p>
             </div>
@@ -119,15 +125,15 @@ export default function BroadcastNotifications() {
                         <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
                             Broadcast Target
                         </label>
-                        <div style={{ display: 'flex', gap: 12 }}>
+                        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                             <button
                                 type="button"
                                 onClick={() => setTarget('ALL')}
                                 style={{
-                                    flex: 1, padding: '12px 16px', borderRadius: 10,
-                                    border: target === 'ALL' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                                    background: target === 'ALL' ? '#eff6ff' : '#fff',
-                                    color: target === 'ALL' ? '#1d4ed8' : '#475569',
+                                    flex: '1 1 200px', padding: '12px 16px', borderRadius: 6,
+                                    border: target === 'ALL' ? '2px solid #185e48' : '1px solid #dce2df',
+                                    background: target === 'ALL' ? '#ecfdf5' : '#fff',
+                                    color: target === 'ALL' ? '#185e48' : '#52635d',
                                     fontWeight: 700, fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
                                 }}
                             >
@@ -137,10 +143,10 @@ export default function BroadcastNotifications() {
                                 type="button"
                                 onClick={() => setTarget('SPECIFIC')}
                                 style={{
-                                    flex: 1, padding: '12px 16px', borderRadius: 10,
-                                    border: target === 'SPECIFIC' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                                    background: target === 'SPECIFIC' ? '#eff6ff' : '#fff',
-                                    color: target === 'SPECIFIC' ? '#1d4ed8' : '#475569',
+                                    flex: '1 1 200px', padding: '12px 16px', borderRadius: 6,
+                                    border: target === 'SPECIFIC' ? '2px solid #185e48' : '1px solid #dce2df',
+                                    background: target === 'SPECIFIC' ? '#ecfdf5' : '#fff',
+                                    color: target === 'SPECIFIC' ? '#185e48' : '#52635d',
                                     fontWeight: 700, fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
                                 }}
                             >
@@ -173,7 +179,7 @@ export default function BroadcastNotifications() {
                         <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
                             Notification Type
                         </label>
-                        <div style={{ display: 'flex', gap: 10 }}>
+                        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                             {[
                                 { id: 'GENERAL', label: 'General Info' },
                                 { id: 'ALERT', label: 'Urgent Alert' },
@@ -184,10 +190,10 @@ export default function BroadcastNotifications() {
                                     type="button"
                                     onClick={() => setType(item.id)}
                                     style={{
-                                        padding: '8px 16px', borderRadius: 8,
-                                        border: type === item.id ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                                        background: type === item.id ? '#eff6ff' : '#fff',
-                                        color: type === item.id ? '#1d4ed8' : '#475569',
+                                        padding: '8px 16px', borderRadius: 6,
+                                        border: type === item.id ? '2px solid #185e48' : '1px solid #dce2df',
+                                        background: type === item.id ? '#ecfdf5' : '#fff',
+                                        color: type === item.id ? '#185e48' : '#52635d',
                                         fontWeight: 600, fontSize: 13, cursor: 'pointer'
                                     }}
                                 >
@@ -233,18 +239,17 @@ export default function BroadcastNotifications() {
                             type="submit"
                             disabled={loading}
                             style={{
-                                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                                background: '#185e48',
                                 color: '#fff',
                                 border: 'none',
-                                borderRadius: 10,
-                                padding: '12px 28px',
+                                borderRadius: 6,
+                                padding: '12px 24px',
                                 fontSize: 14,
                                 fontWeight: 700,
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: 8,
-                                boxShadow: '0 4px 12px rgba(37,99,235,0.25)'
+                                gap: 8
                             }}
                         >
                             {loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}

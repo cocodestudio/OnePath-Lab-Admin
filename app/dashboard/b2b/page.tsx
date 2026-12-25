@@ -1,29 +1,20 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
-import {
-    Building2,
-    Search,
-    RefreshCw,
-    TrendingUp,
-    Users,
-    Activity,
-    Calendar,
-    CalendarDays,
-    Phone,
-    Mail,
-    Filter,
-    CheckCircle2,
-    Clock,
-    AlertOctagon,
-    SlidersHorizontal,
-    ChevronRight,
-    ArrowUpDown,
-    Check,
-    X,
-    Building,
-    QrCode
-} from 'lucide-react'
+import Building2 from '@icons-d2/react/icons/buildings-2-linear'
+import Search from '@icons-d2/react/icons/magnifier-linear'
+import RefreshCw from '@icons-d2/react/icons/refresh-linear'
+import TrendingUp from '@icons-d2/react/icons/graph-up-linear'
+import Users from '@icons-d2/react/icons/users-group-rounded-linear'
+import Activity from '@icons-d2/react/icons/heart-pulse-linear'
+import Calendar from '@icons-d2/react/icons/calendar-linear'
+import Phone from '@icons-d2/react/icons/phone-linear'
+import AlertOctagon from '@icons-d2/react/icons/danger-triangle-linear'
+import Check from '@icons-d2/react/icons/check-circle-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import X from '@icons-d2/react/icons/close-circle-linear'
+import Building from '@icons-d2/react/icons/buildings-linear'
+import QrCode from '@icons-d2/react/icons/qr-code-linear'
 import { fetchAdminApi } from '@/app/lib/api'
 
 interface B2bClient {
@@ -89,6 +80,7 @@ export default function B2bSalesPage() {
 
     const [isLoadingClients, setIsLoadingClients] = useState(true)
     const [isLoadingSales, setIsLoadingSales] = useState(true)
+    const [apiError, setApiError] = useState<string | null>(null)
 
     const [summary, setSummary] = useState({
         total_sales: 0,
@@ -116,9 +108,13 @@ export default function B2bSalesPage() {
             if (res.ok) {
                 const json = await res.json()
                 setClients(json.data || [])
+            } else {
+                const errJson = await res.json().catch(() => ({}))
+                setApiError(errJson?.message || `Unable to load B2B partners (HTTP ${res.status}).`)
             }
         } catch (err) {
             console.error('Error fetching B2B clients:', err)
+            setApiError('Unable to connect to the B2B partners endpoint. Please retry.')
         } finally {
             setIsLoadingClients(false)
         }
@@ -147,6 +143,7 @@ export default function B2bSalesPage() {
             })
             if (res.ok) {
                 const json = await res.json()
+                setApiError(null)
                 setSummary(json.summary || { total_sales: 0, total_patients: 0, total_tests: 0 })
                 setPatients(json.patients?.data || [])
                 setPagination({
@@ -155,9 +152,13 @@ export default function B2bSalesPage() {
                     total: json.patients?.total || 0,
                     per_page: json.patients?.per_page || perPage
                 })
+            } else {
+                const errJson = await res.json().catch(() => ({}))
+                setApiError(errJson?.message || `Unable to load B2B sales analytics (HTTP ${res.status}).`)
             }
         } catch (err) {
             console.error('Error fetching B2B sales:', err)
+            setApiError('Unable to fetch B2B sales records. Please check your connection and retry.')
         } finally {
             setIsLoadingSales(false)
         }
@@ -201,7 +202,7 @@ export default function B2bSalesPage() {
             <div className="page-header">
                 <div>
                     <h1 className="page-title">
-                        <Building2 size={26} color="#2563eb" />
+                        <Building2 size={24} color="#185e48" />
                         <span>B2B Clients & Sales Analytics</span>
                     </h1>
                     <p className="page-subtitle">
@@ -213,6 +214,7 @@ export default function B2bSalesPage() {
                     <button
                         type="button"
                         onClick={() => {
+                            setApiError(null)
                             fetchClients()
                             fetchSales()
                         }}
@@ -225,10 +227,55 @@ export default function B2bSalesPage() {
                 </div>
             </div>
 
+            {apiError && (
+                <div
+                    role="alert"
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                        flexWrap: 'wrap',
+                        background: '#fef2f2',
+                        border: '1px solid #fecaca',
+                        color: '#991b1b',
+                        padding: '12px 16px',
+                        borderRadius: 6,
+                        fontSize: 13.5,
+                        fontWeight: 600,
+                    }}
+                >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <AlertOctagon size={17} color="#dc2626" />
+                        <span>{apiError}</span>
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setApiError(null)
+                            fetchClients()
+                            fetchSales()
+                        }}
+                        style={{
+                            padding: '6px 12px',
+                            borderRadius: 6,
+                            border: '1px solid #fca5a5',
+                            background: '#ffffff',
+                            color: '#b91c1c',
+                            fontSize: 12.5,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                        }}
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
+
             {/* Metrics Grid */}
             <div className="metrics-grid">
                 <div className="metric-card">
-                    <div className="metric-icon-wrap" style={{ background: '#eff6ff', color: '#2563eb' }}>
+                    <div className="metric-icon-wrap" style={{ background: '#ecfdf5', color: '#185e48' }}>
                         <TrendingUp size={22} />
                     </div>
                     <div className="metric-content">
@@ -641,7 +688,7 @@ export default function B2bSalesPage() {
                     display: flex;
                     flex-direction: column;
                     gap: 20px;
-                    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
                 }
 
                 .page-header {
@@ -811,9 +858,9 @@ export default function B2bSalesPage() {
                     background: #f1f5f9;
                 }
                 .partner-chip.active {
-                    border-color: #2563eb;
-                    background: #eff6ff;
-                    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+                    border-color: #185e48;
+                    background: #ecfdf5;
+                    box-shadow: 0 2px 8px rgba(24, 94, 72, 0.1);
                 }
 
                 .partner-chip-top {
@@ -825,21 +872,21 @@ export default function B2bSalesPage() {
                 .partner-chip-name {
                     font-size: 13px;
                     font-weight: 700;
-                    color: #0f172a;
+                    color: #101f1a;
                     white-space: nowrap;
                     overflow: hidden;
                     text-overflow: ellipsis;
                 }
                 .partner-chip-badge {
-                    font-size: 10px;
+                    font-size: 11px;
                     font-weight: 700;
                     padding: 2px 6px;
                     border-radius: 4px;
-                    background: #e2e8f0;
-                    color: #475569;
+                    background: #f4f6f5;
+                    color: #52635d;
                 }
                 .partner-chip.active .partner-chip-badge {
-                    background: #2563eb;
+                    background: #185e48;
                     color: #ffffff;
                 }
 
@@ -956,14 +1003,15 @@ export default function B2bSalesPage() {
                     display: flex;
                     align-items: center;
                     gap: 8px;
-                    background: #f8fafc;
-                    border: 1px solid #e2e8f0;
-                    border-radius: 10px;
+                    background: #fbfbfa;
+                    border: 1px solid #e5e8e6;
+                    border-radius: 6px;
                     padding: 7px 12px;
                     width: 280px;
+                    max-width: 100%;
                 }
                 .search-box:focus-within {
-                    border-color: #3b82f6;
+                    border-color: #185e48;
                     background: #ffffff;
                 }
                 .search-box input {
@@ -971,13 +1019,13 @@ export default function B2bSalesPage() {
                     background: transparent;
                     width: 100%;
                     outline: none;
-                    font-size: 13px;
-                    color: #0f172a;
+                    font-size: 14px;
+                    color: #101f1a;
                 }
                 .search-clear-btn {
                     background: transparent;
                     border: none;
-                    color: #94a3b8;
+                    color: #52635d;
                     cursor: pointer;
                     padding: 0;
                     display: flex;
@@ -987,20 +1035,21 @@ export default function B2bSalesPage() {
                 .table-responsive {
                     overflow-x: auto;
                     width: 100%;
+                    max-width: 100%;
                 }
                 .custom-table {
                     width: 100%;
                     border-collapse: collapse;
                     text-align: left;
                     font-size: 13px;
-                    min-width: 900px;
+                    min-width: 820px;
                 }
                 .custom-table th {
-                    background: #f8fafc;
-                    color: #475569;
+                    background: #fbfbfa;
+                    color: #52635d;
                     font-weight: 700;
                     padding: 12px 18px;
-                    border-bottom: 1px solid #e2e8f0;
+                    border-bottom: 1px solid #e5e8e6;
                     white-space: nowrap;
                     font-size: 11.5px;
                     text-transform: uppercase;
@@ -1012,17 +1061,17 @@ export default function B2bSalesPage() {
                     vertical-align: middle;
                 }
                 .custom-table tbody tr:hover {
-                    background: #f8fafc;
+                    background: #fbfbfa;
                 }
 
                 .test-badge {
                     font-size: 11px;
                     font-weight: 600;
                     padding: 2px 7px;
-                    border-radius: 6px;
-                    background: #eff6ff;
-                    color: #1d4ed8;
-                    border: 1px solid #dbeafe;
+                    border-radius: 4px;
+                    background: #ecfdf5;
+                    color: #185e48;
+                    border: 1px solid #a7f3d0;
                     white-space: nowrap;
                 }
 

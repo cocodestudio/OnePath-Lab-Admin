@@ -1,31 +1,29 @@
 'use client'
 
 import React, { useRef, useEffect, useState, useCallback } from 'react'
-import {
-    Bold,
-    Italic,
-    Underline,
-    Strikethrough,
-    AlignLeft,
-    AlignCenter,
-    AlignRight,
-    List,
-    ListOrdered,
-    Quote,
-    Table,
-    Code,
-    Minus,
-    Undo,
-    Redo,
-    Heading1,
-    Heading2,
-    Heading3,
-    Type,
-    Sparkles,
-    Eye,
-    FileCode,
-    RotateCcw
-} from 'lucide-react'
+import Bold from '@icons-d2/react/icons/text-bold-linear'
+import Italic from '@icons-d2/react/icons/text-italic-linear'
+import Underline from '@icons-d2/react/icons/text-underline-linear'
+import Strikethrough from '@icons-d2/react/icons/text-cross-linear'
+import AlignLeft from '@icons-d2/react/icons/align-left-linear'
+import AlignCenter from '@icons-d2/react/icons/align-horizontal-center-linear'
+import AlignRight from '@icons-d2/react/icons/align-right-linear'
+import List from '@icons-d2/react/icons/list-linear'
+import ListOrdered from '@icons-d2/react/icons/list-ordered-linear'
+import Quote from '@icons-d2/react/icons/quote-linear'
+import Table from '@icons-d2/react/icons/table-linear'
+import Code from '@icons-d2/react/icons/code-linear'
+import Minus from '@icons-d2/react/icons/minus-linear'
+import Undo from '@icons-d2/react/icons/undo-left-linear'
+import Redo from '@icons-d2/react/icons/undo-right-linear'
+import Heading1 from '@icons-d2/react/icons/text-square-linear'
+import Heading2 from '@icons-d2/react/icons/text-square-2-linear'
+import Heading3 from '@icons-d2/react/icons/text-field-linear'
+import Type from '@icons-d2/react/icons/text-format-linear'
+import Sparkles from '@icons-d2/react/icons/stars-minimalistic-linear'
+import Eye from '@icons-d2/react/icons/eye-linear'
+import FileCode from '@icons-d2/react/icons/file-code-linear'
+import RotateCcw from '@icons-d2/react/icons/restart-linear'
 
 interface RichTextEditorProps {
     value: string
@@ -129,7 +127,7 @@ export default function RichTextEditor({
     const insertCallout = () => {
         if (disabled || isHtmlMode) return
         const calloutHtml = `
-<blockquote style="margin:20px 0; padding:16px 20px; background:#eff6ff; border-left:4px solid #2563eb; border-radius:0 12px 12px 0; color:#1e3a8a; font-size:15.5px; line-height:1.6;">
+<blockquote style="margin:20px 0; padding:16px 20px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:6px; color:#101f1a; font-size:15.5px; line-height:1.6;">
     <strong>💡 Clinical Practice Note:</strong> Always verify analyzer calibration before batch processing critical STAT samples to maintain ISO 15189 compliance.
 </blockquote>
 <p><br></p>`
@@ -298,16 +296,15 @@ export default function RichTextEditor({
 
             <style jsx>{`
                 .rich-editor-wrapper {
-                    border: 1px solid #cbd5e1;
-                    border-radius: 12px;
+                    border: 1px solid #dce2df;
+                    border-radius: 8px;
                     overflow: hidden;
                     background: #ffffff;
                     transition: all 0.2s ease;
-                    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
                 }
                 .rich-editor-wrapper:focus-within {
-                    border-color: #2563eb;
-                    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+                    border-color: #185e48;
+                    box-shadow: 0 0 0 3px rgba(24, 94, 72, 0.12);
                 }
                 .rich-editor-toolbar {
                     display: flex;
@@ -347,14 +344,14 @@ export default function RichTextEditor({
                     cursor: not-allowed;
                 }
                 .btn-table-insert {
-                    background: #eff6ff !important;
-                    color: #2563eb !important;
-                    border: 1px solid #bfdbfe !important;
+                    background: #ecfdf5 !important;
+                    color: #185e48 !important;
+                    border: 1px solid #a7f3d0 !important;
                     padding: 4px 10px !important;
                 }
                 .btn-table-insert:hover:not(:disabled) {
-                    background: #dbeafe !important;
-                    color: #1d4ed8 !important;
+                    background: #d1fae5 !important;
+                    color: #134e3b !important;
                 }
                 .toolbar-divider {
                     width: 1px;
@@ -435,10 +432,10 @@ export default function RichTextEditor({
                 .rich-editor-content blockquote {
                     margin: 16px 0;
                     padding: 14px 18px;
-                    background: #eff6ff;
-                    border-left: 4px solid #2563eb;
-                    border-radius: 0 8px 8px 0;
-                    color: #1e3a8a;
+                    background: #ecfdf5;
+                    border: 1px solid #a7f3d0;
+                    border-radius: 6px;
+                    color: #101f1a;
                     font-style: italic;
                 }
                 .rich-editor-content table {

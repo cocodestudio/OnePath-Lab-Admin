@@ -107,18 +107,18 @@ export function getLabPlanSummary(lab: any): LabPlanSummary {
   const badgeBg = isExpired
     ? '#fef2f2'
     : planName.includes('Year')
-      ? '#eff6ff'
+      ? '#ecfdf5'
       : planName.includes('6')
         ? '#f5f3ff'
-        : '#ecfdf5'
+        : '#f0fdf4'
 
   const badgeColor = isExpired
     ? '#dc2626'
     : planName.includes('Year')
-      ? '#2563eb'
+      ? '#185e48'
       : planName.includes('6')
-        ? '#7c3aed'
-        : '#059669'
+        ? '#6d28d9'
+        : '#15803d'
 
   return {
     planName,

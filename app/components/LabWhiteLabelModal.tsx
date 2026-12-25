@@ -1,6 +1,10 @@
 'use client'
 import React, { useState, useEffect } from 'react'
-import { X, CheckCircle2, Sparkles, Upload, Building2 } from 'lucide-react'
+import X from '@icons-d2/react/icons/close-circle-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import Sparkles from '@icons-d2/react/icons/stars-minimalistic-linear'
+import Upload from '@icons-d2/react/icons/upload-linear'
+import Building2 from '@icons-d2/react/icons/buildings-2-linear'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 export interface WhiteLabelUpdatePayload {

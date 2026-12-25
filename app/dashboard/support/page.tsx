@@ -1,10 +1,12 @@
 'use client'
 import React, { useState, useEffect } from 'react'
-import {
-    LifeBuoy, Search, AlertCircle, CheckCircle2, MessageCircle, Ticket,
-    Bug, MessageSquare, Lightbulb, User, Clock, Phone, Send, Loader2,
-    Check, X, RefreshCw, ChevronRight, ShieldCheck, Tag
-} from 'lucide-react'
+import LifeBuoy from '@icons-d2/react/icons/headphones-round-linear'
+import Search from '@icons-d2/react/icons/magnifier-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import Send from '@icons-d2/react/icons/send-square-linear'
+import Loader2 from '@icons-d2/react/icons/refresh-linear'
+import X from '@icons-d2/react/icons/close-circle-linear'
+import RefreshCw from '@icons-d2/react/icons/refresh-linear'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 
 interface SupportTicket {
@@ -152,69 +154,69 @@ export default function SupportTickets() {
             case 'FEEDBACK':
                 return <span style={{ background: '#ecfdf5', color: '#059669', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>FEEDBACK</span>
             case 'FEATURE_REQUEST':
-                return <span style={{ background: '#eff6ff', color: '#2563eb', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>FEATURE</span>
+                return <span style={{ background: '#ecfdf5', color: '#185e48', padding: '3px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>FEATURE</span>
             default:
-                return <span style={{ background: '#f8fafc', color: '#64748b', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>SUPPORT</span>
+                return <span style={{ background: '#f4f6f5', color: '#52635d', padding: '3px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>SUPPORT</span>
         }
     }
 
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'RESOLVED':
-                return <span style={{ background: '#ecfdf5', color: '#059669', padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 700 }}>RESOLVED</span>
+                return <span style={{ background: '#ecfdf5', color: '#185e48', padding: '3px 10px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>RESOLVED</span>
             case 'IN_PROGRESS':
-                return <span style={{ background: '#eff6ff', color: '#2563eb', padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 700 }}>IN PROGRESS</span>
+                return <span style={{ background: '#f0fdfa', color: '#0f766e', padding: '3px 10px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>IN PROGRESS</span>
             default:
-                return <span style={{ background: '#fffbeb', color: '#d97706', padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 700 }}>OPEN</span>
+                return <span style={{ background: '#fffbeb', color: '#d97706', padding: '3px 10px', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>OPEN</span>
         }
     }
 
     return (
-        <div className="support-container animate-fade-in" style={{ padding: '24px 32px' }}>
-            <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
+        <div className="support-container animate-fade-in">
+            <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
                 <div>
-                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <LifeBuoy size={28} color="#ef4444" /> Support Tickets & Queries
+                    <h1 style={{ fontSize: 24, fontWeight: 700, color: '#101f1a', fontFamily: "'IBM Plex Sans', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <LifeBuoy size={24} color="#dc2626" /> Support Tickets & Queries
                     </h1>
-                    <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>
+                    <p style={{ color: '#52635d', fontSize: 14, marginTop: 4 }}>
                         Manage issues, feedbacks, and feature requests submitted by laboratories. Send instant replies to user portals.
                     </p>
                 </div>
 
                 <button
                     onClick={fetchTickets}
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: '#fff', border: '1px solid #dce2df', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', color: '#101f1a' }}
                 >
                     <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
                 </button>
             </div>
 
             {/* Filter Bar */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between', background: '#fff', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0', marginBottom: 20 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between', background: '#fff', padding: 14, borderRadius: 8, border: '1px solid #e5e8e6', marginBottom: 18 }}>
                 
                 {/* Search */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#f8fafc', padding: '8px 14px', borderRadius: 10, border: '1px solid #e2e8f0', minWidth: 320 }}>
-                    <Search size={16} color="#94a3b8" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fbfbfa', padding: '8px 12px', borderRadius: 6, border: '1px solid #e5e8e6', width: '100%', maxWidth: 320, flex: '1 1 220px' }}>
+                    <Search size={16} color="#52635d" />
                     <input
                         type="text"
                         placeholder="Search ticket ID, lab name, or query..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 13, width: '100%' }}
+                        style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 14, width: '100%', color: '#101f1a' }}
                     />
                 </div>
 
                 {/* Category & Status Tabs */}
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                    <div style={{ display: 'flex', background: '#f1f5f9', padding: 3, borderRadius: 8 }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' }}>
+                    <div style={{ display: 'flex', background: '#f4f6f5', padding: 3, borderRadius: 6, flexWrap: 'wrap', gap: 2 }}>
                         {['ALL', 'ISSUE', 'FEEDBACK', 'FEATURE_REQUEST', 'GENERAL_SUPPORT'].map(cat => (
                             <button
                                 key={cat}
                                 onClick={() => setCategoryFilter(cat)}
                                 style={{
-                                    padding: '6px 12px', borderRadius: 6, border: 'none',
+                                    padding: '6px 10px', borderRadius: 4, border: 'none',
                                     background: categoryFilter === cat ? '#fff' : 'transparent',
-                                    color: categoryFilter === cat ? '#0f172a' : '#64748b',
+                                    color: categoryFilter === cat ? '#185e48' : '#52635d',
                                     fontWeight: 700, fontSize: 11, cursor: 'pointer',
                                     boxShadow: categoryFilter === cat ? '0 1px 2px rgba(0,0,0,0.05)' : 'none'
                                 }}
@@ -224,15 +226,15 @@ export default function SupportTickets() {
                         ))}
                     </div>
 
-                    <div style={{ display: 'flex', background: '#f1f5f9', padding: 3, borderRadius: 8 }}>
+                    <div style={{ display: 'flex', background: '#f4f6f5', padding: 3, borderRadius: 6, flexWrap: 'wrap', gap: 2 }}>
                         {['ALL', 'OPEN', 'IN_PROGRESS', 'RESOLVED'].map(st => (
                             <button
                                 key={st}
                                 onClick={() => setStatusFilter(st)}
                                 style={{
-                                    padding: '6px 12px', borderRadius: 6, border: 'none',
+                                    padding: '6px 10px', borderRadius: 4, border: 'none',
                                     background: statusFilter === st ? '#fff' : 'transparent',
-                                    color: statusFilter === st ? '#0f172a' : '#64748b',
+                                    color: statusFilter === st ? '#185e48' : '#52635d',
                                     fontWeight: 700, fontSize: 11, cursor: 'pointer',
                                     boxShadow: statusFilter === st ? '0 1px 2px rgba(0,0,0,0.05)' : 'none'
                                 }}
@@ -246,22 +248,22 @@ export default function SupportTickets() {
             </div>
 
             {/* Tickets Table */}
-            <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ background: '#fff', borderRadius: 8, border: '1px solid #e5e8e6', overflowX: 'auto' }}>
                 {loading ? (
-                    <div style={{ padding: 60, textAlign: 'center', color: '#64748b' }}>
+                    <div style={{ padding: 60, textAlign: 'center', color: '#52635d' }}>
                         <Loader2 size={28} className="animate-spin" style={{ margin: '0 auto 12px' }} />
                         <p style={{ fontSize: 14, fontWeight: 600 }}>Loading customer tickets & requests...</p>
                     </div>
                 ) : filteredTickets.length === 0 ? (
-                    <div style={{ padding: 60, textAlign: 'center', color: '#94a3b8' }}>
+                    <div style={{ padding: 60, textAlign: 'center', color: '#52635d' }}>
                         <LifeBuoy size={48} style={{ margin: '0 auto 12px', opacity: 0.3 }} />
-                        <p style={{ fontSize: 16, fontWeight: 700, color: '#334155' }}>No tickets found</p>
+                        <p style={{ fontSize: 16, fontWeight: 700, color: '#101f1a' }}>No tickets found</p>
                         <p style={{ fontSize: 13 }}>No queries match the selected filters.</p>
                     </div>
                 ) : (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                    <table style={{ width: '100%', minWidth: 720, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
                         <thead>
-                            <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#64748b', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            <tr style={{ background: '#fbfbfa', borderBottom: '1px solid #e5e8e6', color: '#52635d', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                                 <th style={{ padding: '14px 20px' }}>Ticket # & Type</th>
                                 <th style={{ padding: '14px 20px' }}>Subject & Summary</th>
                                 <th style={{ padding: '14px 20px' }}>Laboratory & Contact</th>
@@ -275,7 +277,7 @@ export default function SupportTickets() {
                                 <tr key={ticket.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                                     <td style={{ padding: '14px 20px', verticalAlign: 'middle' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                            <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#2563eb' }}>
+                                            <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#185e48' }}>
                                                 {ticket.custom_id || ticket.customId}
                                             </span>
                                             {getCategoryBadge(ticket.category)}
@@ -306,8 +308,8 @@ export default function SupportTickets() {
                                         <button
                                             onClick={() => handleOpenTicket(ticket)}
                                             style={{
-                                                padding: '6px 14px', borderRadius: 8, border: '1px solid #2563eb',
-                                                background: '#eff6ff', color: '#1d4ed8', fontWeight: 700, fontSize: 12,
+                                                padding: '6px 14px', borderRadius: 6, border: '1px solid #185e48',
+                                                background: '#ecfdf5', color: '#185e48', fontWeight: 700, fontSize: 12,
                                                 cursor: 'pointer'
                                             }}
                                         >
@@ -323,12 +325,12 @@ export default function SupportTickets() {
 
             {/* Ticket Management & Reply Modal */}
             {selectedTicket && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: 20 }}>
-                    <div style={{ background: '#fff', borderRadius: 20, maxWidth: 680, width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: 28, boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}>
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(16, 31, 26, 0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: 20 }}>
+                    <div style={{ background: '#fff', borderRadius: 8, border: '1px solid #e5e8e6', maxWidth: 680, width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: 24, boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}>
                         
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #e2e8f0', paddingBottom: 16 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #e5e8e6', paddingBottom: 14 }}>
                             <div>
-                                <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#2563eb', fontSize: 14 }}>
+                                <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#185e48', fontSize: 14 }}>
                                     {selectedTicket.custom_id || selectedTicket.customId}
                                 </span>
                                 <h3 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>
@@ -423,8 +425,8 @@ export default function SupportTickets() {
                                         type="submit"
                                         disabled={saving}
                                         style={{
-                                            padding: '8px 24px', borderRadius: 8, border: 'none',
-                                            background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 700,
+                                            padding: '8px 24px', borderRadius: 6, border: 'none',
+                                            background: '#185e48', color: '#fff', fontSize: 13, fontWeight: 700,
                                             cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6
                                         }}
                                     >

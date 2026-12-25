@@ -67,10 +67,10 @@ function ProgressBarContent() {
     >
       <div
         style={{
-          height: 3.5,
+          height: 3,
           width: `${progress}%`,
-          background: 'linear-gradient(90deg, #2563eb 0%, #06b6d4 50%, #6366f1 100%)',
-          boxShadow: '0 0 14px rgba(37, 99, 235, 0.9), 0 0 6px rgba(6, 182, 212, 0.7)',
+          background: '#185e48',
+          boxShadow: '0 0 8px rgba(24, 94, 72, 0.35)',
           transition: 'all 0.3s ease-out'
         }}
       />

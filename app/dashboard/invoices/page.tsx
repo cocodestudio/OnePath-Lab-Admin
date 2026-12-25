@@ -2,26 +2,19 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-    Receipt,
-    Search,
-    Download,
-    Printer,
-    Eye,
-    X,
-    Calendar,
-    Building2,
-    CheckCircle2,
-    Clock,
-    RefreshCw,
-    TrendingUp,
-    ShieldCheck,
-    FileSpreadsheet,
-    Hash,
-    Sparkles,
-    FileText
-} from 'lucide-react'
-import { QRCodeSVG } from 'qrcode.react'
+import Receipt from '@icons-d2/react/icons/bill-list-linear'
+import Search from '@icons-d2/react/icons/magnifier-linear'
+import Download from '@icons-d2/react/icons/download-linear'
+import Printer from '@icons-d2/react/icons/printer-linear'
+import Eye from '@icons-d2/react/icons/eye-linear'
+import X from '@icons-d2/react/icons/close-circle-linear'
+import Building2 from '@icons-d2/react/icons/buildings-2-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import RefreshCw from '@icons-d2/react/icons/refresh-linear'
+import TrendingUp from '@icons-d2/react/icons/graph-up-linear'
+import Sparkles from '@icons-d2/react/icons/stars-minimalistic-linear'
+import Hash from '@icons-d2/react/icons/hashtag-linear'
+import FileText from '@icons-d2/react/icons/file-text-linear'
 import { SubscriptionTaxInvoiceSheet } from '@/app/components/subscription-tax-invoice'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 
@@ -220,7 +213,7 @@ export default function AdminInvoicesPage() {
                 <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <div className="header-icon-box">
-                            <Receipt size={24} color="#3b82f6" />
+                            <Receipt size={22} color="#185e48" />
                         </div>
                         <h1 className="page-title">GST Tax Invoices &amp; Revenue</h1>
                     </div>
@@ -402,7 +395,7 @@ export default function AdminInvoicesPage() {
                                             <td>
                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                                        <FileText size={14} color="#2563eb" style={{ flexShrink: 0 }} />
+                                                        <FileText size={14} color="#185e48" style={{ flexShrink: 0 }} />
                                                         <span className="font-mono" style={{ fontWeight: 700, color: '#0f172a', fontSize: '12.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={inv.invoice_number || `CCS/2026-27/${inv.id}`}>
                                                             {inv.invoice_number || `CCS/2026-27/${inv.id}`}
                                                         </span>
@@ -650,8 +643,8 @@ export default function AdminInvoicesPage() {
                 .header-icon-box {
                     width: 44px;
                     height: 44px;
-                    border-radius: 12px;
-                    background: #eff6ff;
+                    border-radius: 8px;
+                    background: #ecfdf5;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -791,9 +784,9 @@ export default function AdminInvoicesPage() {
                 }
 
                 .search-box:focus-within {
-                    border-color: #3b82f6;
+                    border-color: #185e48;
                     background: #ffffff;
-                    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+                    box-shadow: 0 0 0 3px rgba(24, 94, 72, 0.1);
                 }
 
                 .search-box input {
@@ -853,24 +846,18 @@ export default function AdminInvoicesPage() {
                 }
 
                 .skeleton-shimmer {
-                    background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
-                    background-size: 200% 100%;
-                    animation: shimmer 1.5s infinite;
-                }
-                @keyframes shimmer {
-                    0% { background-position: 200% 0; }
-                    100% { background-position: -200% 0; }
+                    background: #eef1ef;
                 }
 
                 .order-id-badge {
                     display: inline-block;
                     font-size: 11px;
                     font-weight: 700;
-                    background: #eff6ff;
-                    color: #1d4ed8;
+                    background: #ecfdf5;
+                    color: #185e48;
                     padding: 1px 6px;
-                    border-radius: 6px;
-                    border: 1px solid #bfdbfe;
+                    border-radius: 4px;
+                    border: 1px solid #a7f3d0;
                     margin-top: 2px;
                     width: fit-content;
                 }
@@ -878,7 +865,7 @@ export default function AdminInvoicesPage() {
                 .lab-avatar-square {
                     width: 38px;
                     height: 38px;
-                    border-radius: 10px;
+                    border-radius: 6px;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -887,7 +874,7 @@ export default function AdminInvoicesPage() {
 
                 .badge {
                     padding: 4px 10px;
-                    border-radius: 20px;
+                    border-radius: 4px;
                     font-size: 11px;
                     font-weight: 700;
                     display: inline-block;
@@ -905,7 +892,7 @@ export default function AdminInvoicesPage() {
                     align-items: center;
                     gap: 6px;
                     padding: 7px 14px;
-                    border-radius: 8px;
+                    border-radius: 6px;
                     font-size: 12.5px;
                     font-weight: 600;
                     border: none;
@@ -914,13 +901,13 @@ export default function AdminInvoicesPage() {
                 }
 
                 .btn-view {
-                    background: #eff6ff;
-                    color: #2563eb;
-                    border: 1px solid #dbeafe;
+                    background: #ecfdf5;
+                    color: #185e48;
+                    border: 1px solid #a7f3d0;
                 }
 
                 .btn-view:hover {
-                    background: #2563eb;
+                    background: #185e48;
                     color: #ffffff;
                 }
 
@@ -1018,10 +1005,9 @@ export default function AdminInvoicesPage() {
                 }
 
                 .btn-page-number.active {
-                    background: #2563eb;
+                    background: #185e48;
                     color: #ffffff;
                     font-weight: 700;
-                    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
                 }
 
                 .pagination-ellipsis {
@@ -1035,7 +1021,7 @@ export default function AdminInvoicesPage() {
                     position: fixed;
                     inset: 0;
                     z-index: 9999;
-                    background: rgba(15, 23, 42, 0.75);
+                    background: rgba(16, 31, 26, 0.7);
                     backdrop-filter: blur(6px);
                     display: flex;
                     align-items: center;
@@ -1046,7 +1032,7 @@ export default function AdminInvoicesPage() {
 
                 .invoice-modal-dialog {
                     background: #ffffff;
-                    border-radius: 20px;
+                    border-radius: 8px;
                     width: 100%;
                     max-width: 920px;
                     max-height: 90vh;
@@ -1063,8 +1049,8 @@ export default function AdminInvoicesPage() {
                     align-items: center;
                     justify-content: space-between;
                     padding: 16px 24px;
-                    border-bottom: 1px solid #e2e8f0;
-                    background: #f8fafc;
+                    border-bottom: 1px solid #e5e8e6;
+                    background: #fbfbfa;
                 }
 
                 .btn-print {
@@ -1072,10 +1058,10 @@ export default function AdminInvoicesPage() {
                     align-items: center;
                     gap: 8px;
                     padding: 8px 16px;
-                    background: #2563eb;
+                    background: #185e48;
                     color: #ffffff;
                     border: none;
-                    border-radius: 8px;
+                    border-radius: 6px;
                     font-size: 13px;
                     font-weight: 600;
                     cursor: pointer;
@@ -1083,7 +1069,7 @@ export default function AdminInvoicesPage() {
                 }
 
                 .btn-print:hover {
-                    background: #1d4ed8;
+                    background: #134e3b;
                 }
 
                 .btn-close-modal {

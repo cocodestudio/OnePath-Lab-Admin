@@ -1,8 +1,21 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Clock, CheckCircle2, XCircle, Search, Building, Eye, ChevronUp, Mail, Phone, Users, Calendar, ShieldCheck, ToggleLeft, ToggleRight, Sparkles } from 'lucide-react'
+import Clock from '@icons-d2/react/icons/clock-circle-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import XCircle from '@icons-d2/react/icons/close-circle-linear'
+import Search from '@icons-d2/react/icons/magnifier-linear'
+import Building from '@icons-d2/react/icons/buildings-linear'
+import Eye from '@icons-d2/react/icons/eye-linear'
+import ChevronUp from '@icons-d2/react/icons/alt-arrow-up-linear'
+import Mail from '@icons-d2/react/icons/letter-linear'
+import Phone from '@icons-d2/react/icons/phone-linear'
+import Users from '@icons-d2/react/icons/users-group-rounded-linear'
+import Calendar from '@icons-d2/react/icons/calendar-linear'
+import ShieldCheck from '@icons-d2/react/icons/shield-check-linear'
+import Sparkles from '@icons-d2/react/icons/stars-minimalistic-linear'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
+import { ConfirmDialog } from '@/app/components/confirm-dialog'
 
 export default function PendingApprovals() {
     const [labs, setLabs] = useState<any[]>([])
@@ -11,6 +24,12 @@ export default function PendingApprovals() {
     const [expandedLabId, setExpandedLabId] = useState<number | null>(null)
     const [autoApprove, setAutoApprove] = useState<boolean>(true)
     const [updatingSetting, setUpdatingSetting] = useState<boolean>(false)
+    const [confirmAction, setConfirmAction] = useState<{
+        type: 'approve' | 'reject'
+        id: number
+        labName: string
+    } | null>(null)
+    const [isConfirmBusy, setIsConfirmBusy] = useState(false)
     const router = useRouter()
 
     const fetchPendingLabs = async () => {
@@ -102,73 +121,55 @@ export default function PendingApprovals() {
         setExpandedLabId(expandedLabId === id ? null : id)
     }
 
-    const handleApprove = async (id: number, labName: string) => {
-        if (confirm(`Are you sure you want to APPROVE ${labName}?`)) {
-            try {
-                const token = localStorage.getItem('admin_token')
-                const baseUrl = getAdminApiBaseUrl()
-
-                const response = await fetch(`${baseUrl}/api/admin/approve-user`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({ id })
-                })
-
-                if (response.status === 401) {
-                    alert("Session expired. Please log in again.");
-                    router.push('/');
-                    return;
-                }
-
-                if (response.ok) {
-                    setLabs(labs.filter(lab => lab.id !== id))
-                    if (expandedLabId === id) setExpandedLabId(null)
-                    alert(`${labName} has been approved successfully!`)
-                } else {
-                    alert('Approval failed. Status: ' + response.status)
-                }
-            } catch (error) {
-                alert('Something went wrong during approval.')
-            }
-        }
+    const handleApprove = (id: number, labName: string) => {
+        setConfirmAction({ type: 'approve', id, labName })
     }
 
-    const handleReject = async (id: number, labName: string) => {
-        if (confirm(`Are you sure you want to REJECT and DELETE ${labName}? This action cannot be undone.`)) {
-            try {
-                const token = localStorage.getItem('admin_token')
-                const baseUrl = getAdminApiBaseUrl()
+    const handleReject = (id: number, labName: string) => {
+        setConfirmAction({ type: 'reject', id, labName })
+    }
 
-                const response = await fetch(`${baseUrl}/api/admin/reject-user`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({ id })
-                })
+    const executeConfirmedAction = async () => {
+        if (!confirmAction) return
+        const { type, id, labName } = confirmAction
+        setIsConfirmBusy(true)
+        try {
+            const token = localStorage.getItem('admin_token')
+            const baseUrl = getAdminApiBaseUrl()
+            const endpoint = type === 'approve' ? '/api/admin/approve-user' : '/api/admin/reject-user'
 
-                if (response.status === 401) {
-                    alert("Session expired. Please log in again.");
-                    router.push('/');
-                    return;
-                }
+            const response = await fetch(`${baseUrl}${endpoint}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ id })
+            })
 
-                if (response.ok) {
-                    setLabs(labs.filter(lab => lab.id !== id))
-                    if (expandedLabId === id) setExpandedLabId(null)
-                    alert(`${labName} has been rejected and deleted.`)
-                } else {
-                    alert('Rejection failed. Status: ' + response.status)
-                }
-            } catch (error) {
-                alert('Something went wrong during rejection.')
+            if (response.status === 401) {
+                alert("Session expired. Please log in again.");
+                router.push('/');
+                return;
             }
+
+            if (response.ok) {
+                setLabs(labs.filter(lab => lab.id !== id))
+                if (expandedLabId === id) setExpandedLabId(null)
+                alert(
+                    type === 'approve'
+                        ? `${labName} has been approved successfully!`
+                        : `${labName} has been rejected and deleted.`
+                )
+            } else {
+                alert(`${type === 'approve' ? 'Approval' : 'Rejection'} failed. Status: ${response.status}`)
+            }
+        } catch {
+            alert(`Something went wrong during ${type === 'approve' ? 'approval' : 'rejection'}.`)
+        } finally {
+            setIsConfirmBusy(false)
+            setConfirmAction(null)
         }
     }
 
@@ -214,7 +215,7 @@ export default function PendingApprovals() {
                         {autoApprove ? <Sparkles size={20} /> : <Clock size={20} />}
                     </div>
                     <div>
-                        <div style={{ fontSize: '15px', fontWeight: 800, color: autoApprove ? '#14532d' : '#78350f', fontFamily: "'Inter', sans-serif" }}>
+                        <div style={{ fontSize: '15px', fontWeight: 700, color: autoApprove ? '#14532d' : '#78350f', fontFamily: "'IBM Plex Sans', sans-serif" }}>
                             Auto-Approve Signups: {autoApprove ? 'ON (Instant 7-Day Access)' : 'OFF (Manual Review Required)'}
                         </div>
                         <p style={{ fontSize: '13px', color: autoApprove ? '#166534' : '#92400e', margin: 0, marginTop: '2px' }}>
@@ -245,22 +246,22 @@ export default function PendingApprovals() {
                         transition: 'all 0.2s ease'
                     }}
                 >
-                    {autoApprove ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}
+                    {autoApprove ? <ShieldCheck size={18} /> : <Clock size={18} />}
                     <span>{updatingSetting ? 'Saving...' : (autoApprove ? 'Switch to Manual Mode' : 'Enable Instant Auto-Approval')}</span>
                 </button>
             </div>
 
             <div className="page-header">
                 <div>
-                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <Clock size={28} color="#f59e0b" /> Pending Approvals
+                    <h1 style={{ fontSize: 24, fontWeight: 700, color: '#101f1a', fontFamily: "'IBM Plex Sans', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <Clock size={24} color="#d97706" /> Pending Approvals
                     </h1>
-                    <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>Review and approve new lab registration requests.</p>
+                    <p style={{ color: '#52635d', fontSize: 14, marginTop: 4 }}>Review and approve new lab registration requests.</p>
                 </div>
 
                 <div className="header-actions">
                     <div className="local-search">
-                        <Search size={18} color="#94a3b8" />
+                        <Search size={17} color="#52635d" />
                         <input
                             type="text"
                             placeholder="Search by lab name or email..."
@@ -286,8 +287,8 @@ export default function PendingApprovals() {
                         <tbody>
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan={5} style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
-                                        <div className="spinner" style={{ margin: '0 auto', borderColor: '#3b82f6', borderRightColor: 'transparent' }}></div>
+                                    <td colSpan={5} style={{ textAlign: 'center', padding: '40px 20px', color: '#52635d' }}>
+                                        <div className="spinner" style={{ margin: '0 auto', borderColor: '#185e48', borderRightColor: 'transparent' }}></div>
                                         <div style={{ marginTop: 10 }}>Loading requests...</div>
                                     </td>
                                 </tr>
@@ -446,50 +447,66 @@ export default function PendingApprovals() {
                 </div>
             </div>
 
+            <ConfirmDialog
+                open={Boolean(confirmAction)}
+                title={confirmAction?.type === 'approve' ? 'Approve Laboratory Account' : 'Reject & Delete Laboratory'}
+                message={
+                    confirmAction?.type === 'approve'
+                        ? `Approve ${confirmAction.labName}? They will gain immediate portal access.`
+                        : `Reject and permanently delete ${confirmAction?.labName}? This action cannot be undone.`
+                }
+                confirmLabel={confirmAction?.type === 'approve' ? 'Approve Lab' : 'Reject & Delete'}
+                variant={confirmAction?.type === 'approve' ? 'primary' : 'danger'}
+                isBusy={isConfirmBusy}
+                onConfirm={executeConfirmedAction}
+                onCancel={() => !isConfirmBusy && setConfirmAction(null)}
+            />
+
             <style dangerouslySetInnerHTML={{
                 __html: `
-        .pending-container { display: flex; flex-direction: column; gap: 24px; }
+        .pending-container { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 100%; }
         .page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
-        .header-actions { display: flex; align-items: center; gap: 12px; }
-        .local-search { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cbd5e1; padding: 10px 16px; borderRadius: 12px; width: 300px; }
-        .local-search input { border: none; outline: none; width: 100%; font-size: 14px; color: #1e293b; }
+        .header-actions { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 320px; }
+        .local-search { display: flex; align-items: center; gap: 8px; background: #ffffff; border: 1px solid #dce2df; padding: 10px 14px; border-radius: 6px; width: 100%; }
+        .local-search input { border: none; outline: none; width: 100%; font-size: 14px; color: #101f1a; background: transparent; }
+        @media (max-width: 640px) { .header-actions { max-width: 100%; } .local-search input { font-size: 16px; } }
         
-        .table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); overflow: hidden; }
+        .table-card { background: #ffffff; border: 1px solid #e5e8e6; border-radius: 8px; overflow: hidden; }
         .table-responsive { overflow-x: auto; }
         .custom-table { width: 100%; border-collapse: collapse; text-align: left; }
-        .custom-table th { background: #f8fafc; padding: 16px 20px; font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0; }
-        .custom-table td { padding: 16px 20px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .custom-table th { background: #fbfbfa; padding: 14px 18px; font-size: 11.5px; font-weight: 700; color: #52635d; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e5e8e6; }
+        .custom-table td { padding: 14px 18px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
         
         .lab-cell { display: flex; align-items: center; gap: 12px; }
-        .lab-avatar-square { width: 44px; height: 44px; border-radius: 12px; background: #fef3c7; display: flex; align-items: center; justify-content: center; }
-        .lab-name-text { font-weight: 700; color: #0f172a; font-size: 15px; }
-        .lab-contact-name { font-size: 13px; color: #64748b; margin-top: 2px; }
+        .lab-avatar-square { width: 42px; height: 42px; border-radius: 6px; background: #fef3c7; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .lab-name-text { font-weight: 700; color: #101f1a; font-size: 14.5px; }
+        .lab-contact-name { font-size: 12.5px; color: #52635d; margin-top: 2px; }
         
         .info-stack { display: flex; flex-direction: column; gap: 4px; }
         .info-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #334155; }
         
-        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
-        .badge-plan { background: #eff6ff; color: #2563eb; }
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; display: inline-block; }
+        .badge-plan { background: #ecfdf5; color: #185e48; }
         
-        .date-cell { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; }
+        .date-cell { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #52635d; }
         
         .action-buttons-cell { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-        .btn-action { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s ease; }
-        .btn-view { background: #f1f5f9; color: #475569; }
-        .btn-view:hover { background: #e2e8f0; color: #0f172a; }
-        .btn-approve { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
-        .btn-approve:hover { background: #10b981; color: #fff; }
+        .btn-action { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: all 0.15s ease; }
+        .btn-view { background: #f4f6f5; color: #52635d; }
+        .btn-view:hover { background: #e5e8e6; color: #101f1a; }
+        .btn-approve { background: #ecfdf5; color: #185e48; border: 1px solid #a7f3d0; }
+        .btn-approve:hover { background: #185e48; color: #fff; }
         .btn-reject { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-        .btn-reject:hover { background: #ef4444; color: #fff; }
+        .btn-reject:hover { background: #dc2626; color: #fff; }
         
-        .row-expanded { background: #f8fafc; }
-        .expansion-row td { padding: 0 !important; background: #f8fafc; }
-        .expanded-card { padding: 24px; border-bottom: 1px solid #e2e8f0; }
-        .expanded-title { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
-        .expanded-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
-        .detail-box { background: #fff; padding: 12px 16px; border-radius: 10px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 4px; }
-        .detail-label { font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; }
-        .detail-value { font-size: 14px; font-weight: 600; color: #0f172a; word-break: break-all; }
+        .row-expanded { background: #fbfbfa; }
+        .expansion-row td { padding: 0 !important; background: #fbfbfa; }
+        .expanded-card { padding: 20px; border-bottom: 1px solid #e5e8e6; }
+        .expanded-title { font-size: 13px; font-weight: 700; color: #101f1a; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .expanded-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+        .detail-box { background: #ffffff; padding: 12px 14px; border-radius: 6px; border: 1px solid #e5e8e6; display: flex; flex-direction: column; gap: 4px; }
+        .detail-label { font-size: 11px; font-weight: 600; color: #52635d; text-transform: uppercase; }
+        .detail-value { font-size: 13.5px; font-weight: 600; color: #101f1a; word-break: break-all; }
       `}} />
         </div>
     )

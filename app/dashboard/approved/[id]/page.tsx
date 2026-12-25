@@ -2,29 +2,28 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import {
-  ArrowLeft,
-  Building,
-  Building2,
-  Users,
-  Mail,
-  Phone,
-  Calendar,
-  Crown,
-  Clock,
-  CheckCircle2,
-  SlidersHorizontal,
-  Sparkles,
-  Upload,
-  KeyRound,
-  Ban,
-  PlayCircle,
-  Trash2,
-  CalendarDays,
-  Search,
-  Shield,
-} from 'lucide-react'
+import ArrowLeft from '@icons-d2/react/icons/arrow-left-linear'
+import Building from '@icons-d2/react/icons/buildings-linear'
+import Building2 from '@icons-d2/react/icons/buildings-2-linear'
+import Users from '@icons-d2/react/icons/users-group-rounded-linear'
+import Mail from '@icons-d2/react/icons/letter-linear'
+import Phone from '@icons-d2/react/icons/phone-linear'
+import Calendar from '@icons-d2/react/icons/calendar-linear'
+import Crown from '@icons-d2/react/icons/crown-linear'
+import Clock from '@icons-d2/react/icons/clock-circle-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import SlidersHorizontal from '@icons-d2/react/icons/tuning-2-linear'
+import Sparkles from '@icons-d2/react/icons/stars-minimalistic-linear'
+import Upload from '@icons-d2/react/icons/upload-linear'
+import KeyRound from '@icons-d2/react/icons/key-minimalistic-linear'
+import Ban from '@icons-d2/react/icons/forbidden-circle-linear'
+import PlayCircle from '@icons-d2/react/icons/play-circle-linear'
+import Trash2 from '@icons-d2/react/icons/trash-bin-trash-linear'
+import CalendarDays from '@icons-d2/react/icons/calendar-date-linear'
+import Search from '@icons-d2/react/icons/magnifier-linear'
+import Shield from '@icons-d2/react/icons/shield-check-linear'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
+import { ConfirmDialog } from '@/app/components/confirm-dialog'
 import {
   formatLabDate,
   getLabPlanSummary,
@@ -90,6 +89,7 @@ export default function ApprovedLabSettingsPage() {
   const [isResettingPw, setIsResettingPw] = useState(false)
   const [isTogglingSuspend, setIsTogglingSuspend] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [confirmSecurityAction, setConfirmSecurityAction] = useState<'reset_password' | 'toggle_suspend' | 'delete' | null>(null)
 
   const syncFormStateFromLab = (targetLab: any) => {
     if (!targetLab) return
@@ -482,77 +482,87 @@ export default function ApprovedLabSettingsPage() {
     }
   }
 
-  const handleResetPassword = async () => {
+  const handleResetPassword = () => {
     if (!lab) return
-    const confirmed = window.confirm(
-      `Reset password for "${lab.lab_name}" (${lab.email}) to default 'onepathlab' and clear login lockouts?`
-    )
-    if (!confirmed) return
-    setIsResettingPw(true)
-    try {
-      const token = localStorage.getItem('admin_token')
-      const baseUrl = getAdminApiBaseUrl()
-      const res = await fetch(`${baseUrl}/api/admin/reset-user-password`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ user_id: lab.id }),
-      })
-      const data = await res.json()
-      if (res.ok && data.status === 'success') {
-        alert(`Password reset to 'onepathlab' for ${lab.email}.`)
-      } else {
-        alert(data.message || 'Failed to reset password.')
-      }
-    } catch {
-      alert('Network error resetting password.')
-    } finally {
-      setIsResettingPw(false)
-    }
+    setConfirmSecurityAction('reset_password')
   }
 
-  const handleToggleSuspend = async () => {
+  const handleToggleSuspend = () => {
     if (!lab) return
-    const isSuspending = lab.status !== 'suspended'
-    if (!confirm(`Are you sure you want to ${isSuspending ? 'SUSPEND' : 'REACTIVATE'} ${lab.lab_name}?`)) {
+    setConfirmSecurityAction('toggle_suspend')
+  }
+
+  const handleDelete = () => {
+    if (!lab) return
+    setConfirmSecurityAction('delete')
+  }
+
+  const executeSecurityAction = async () => {
+    if (!lab || !confirmSecurityAction) return
+
+    if (confirmSecurityAction === 'reset_password') {
+      setIsResettingPw(true)
+      try {
+        const token = localStorage.getItem('admin_token')
+        const baseUrl = getAdminApiBaseUrl()
+        const res = await fetch(`${baseUrl}/api/admin/reset-user-password`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ user_id: lab.id }),
+        })
+        const data = await res.json()
+        if (res.ok && data.status === 'success') {
+          alert(`Password reset to 'onepathlab' for ${lab.email}.`)
+        } else {
+          alert(data.message || 'Failed to reset password.')
+        }
+      } catch {
+        alert('Network error resetting password.')
+      } finally {
+        setIsResettingPw(false)
+        setConfirmSecurityAction(null)
+      }
       return
     }
-    setIsTogglingSuspend(true)
-    try {
-      const token = localStorage.getItem('admin_token')
-      const baseUrl = getAdminApiBaseUrl()
-      const res = await fetch(`${baseUrl}/api/admin/suspend-user`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ id: lab.id }),
-      })
-      if (res.ok) {
-        patchCachedLab((prev) => ({
-          ...prev,
-          status: isSuspending ? 'suspended' : 'active',
-          lab: prev.lab ? { ...prev.lab, plan_status: isSuspending ? 'Suspended' : 'Active' } : prev.lab,
-        }))
-        alert(`${lab.lab_name} status updated.`)
-      } else {
-        alert('Action failed: ' + res.status)
-      }
-    } catch {
-      alert('Network error updating account status.')
-    } finally {
-      setIsTogglingSuspend(false)
-    }
-  }
 
-  const handleDelete = async () => {
-    if (!lab) return
-    if (!confirm(`WARNING: Permanently DELETE ${lab.lab_name}? This cannot be undone.`)) return
+    if (confirmSecurityAction === 'toggle_suspend') {
+      const isSuspending = lab.status !== 'suspended'
+      setIsTogglingSuspend(true)
+      try {
+        const token = localStorage.getItem('admin_token')
+        const baseUrl = getAdminApiBaseUrl()
+        const res = await fetch(`${baseUrl}/api/admin/suspend-user`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ id: lab.id }),
+        })
+        if (res.ok) {
+          patchCachedLab((prev) => ({
+            ...prev,
+            status: isSuspending ? 'suspended' : 'active',
+            lab: prev.lab ? { ...prev.lab, plan_status: isSuspending ? 'Suspended' : 'Active' } : prev.lab,
+          }))
+          alert(`${lab.lab_name} status updated.`)
+        } else {
+          alert('Action failed: ' + res.status)
+        }
+      } catch {
+        alert('Network error updating account status.')
+      } finally {
+        setIsTogglingSuspend(false)
+        setConfirmSecurityAction(null)
+      }
+      return
+    }
+
     setIsDeleting(true)
     try {
       const token = localStorage.getItem('admin_token')
@@ -574,12 +584,13 @@ export default function ApprovedLabSettingsPage() {
         alert(`${lab.lab_name} deleted successfully.`)
         router.push('/dashboard/approved')
       } else {
-        alert('Deletion failed: ' + res.status)
+        alert('Delete failed: ' + res.status)
       }
     } catch {
       alert('Network error deleting account.')
     } finally {
       setIsDeleting(false)
+      setConfirmSecurityAction(null)
     }
   }
 
@@ -651,7 +662,7 @@ export default function ApprovedLabSettingsPage() {
             ) : roleUpper.includes('COLLECTION') ? (
               <Users size={24} color="#059669" />
             ) : (
-              <Building size={24} color="#2563eb" />
+              <Building size={24} color="#185e48" />
             )}
           </div>
           <div style={{ minWidth: 0 }}>
@@ -1001,7 +1012,7 @@ export default function ApprovedLabSettingsPage() {
         <section className="settings-card">
           <div className="card-head">
             <div className="card-head-title">
-              <Shield size={18} color="#2563eb" />
+              <Shield size={18} color="#185e48" />
               <div>
                 <h2>Account Access & Security Controls</h2>
                 <p>Reset password, suspend/reactivate access, or remove account</p>
@@ -1055,95 +1066,134 @@ export default function ApprovedLabSettingsPage() {
         </section>
       </div>
 
+      <ConfirmDialog
+        open={Boolean(confirmSecurityAction)}
+        title={
+          confirmSecurityAction === 'reset_password'
+            ? 'Reset Laboratory Password'
+            : confirmSecurityAction === 'toggle_suspend'
+              ? lab?.status !== 'suspended'
+                ? 'Suspend Laboratory Account'
+                : 'Reactivate Laboratory Account'
+              : 'Permanently Delete Laboratory'
+        }
+        message={
+          confirmSecurityAction === 'reset_password'
+            ? `Reset password for "${lab?.lab_name}" (${lab?.email}) to default 'onepathlab' and clear login lockouts?`
+            : confirmSecurityAction === 'toggle_suspend'
+              ? `Are you sure you want to ${lab?.status !== 'suspended' ? 'SUSPEND' : 'REACTIVATE'} ${lab?.lab_name}?`
+              : `WARNING: Permanently DELETE ${lab?.lab_name}? This action cannot be undone.`
+        }
+        confirmLabel={
+          confirmSecurityAction === 'reset_password'
+            ? 'Reset Password'
+            : confirmSecurityAction === 'toggle_suspend'
+              ? lab?.status !== 'suspended'
+                ? 'Suspend Account'
+                : 'Reactivate Account'
+              : 'Delete Permanently'
+        }
+        variant={
+          confirmSecurityAction === 'delete' || (confirmSecurityAction === 'toggle_suspend' && lab?.status !== 'suspended')
+            ? 'danger'
+            : 'primary'
+        }
+        isBusy={isResettingPw || isTogglingSuspend || isDeleting}
+        onConfirm={executeSecurityAction}
+        onCancel={() => !(isResettingPw || isTogglingSuspend || isDeleting) && setConfirmSecurityAction(null)}
+      />
+
       <style dangerouslySetInnerHTML={{
         __html: `
         .lab-settings-shell { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1220px; margin: 0 auto; padding-bottom: 32px; }
         .top-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-        .back-pill { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; background: #fff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
-        .back-pill:hover { background: #f8fafc; border-color: #94a3b8; }
+        .back-pill { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 6px; background: #fff; border: 1px solid #dce2df; color: #101f1a; font-size: 13px; font-weight: 700; text-decoration: none; }
+        .back-pill:hover { background: #fbfbfa; border-color: #185e48; }
         .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-        .pill-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
-        .pill-badge.role { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
-        .pill-badge.ok { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+        .pill-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 4px; font-size: 11.5px; font-weight: 700; }
+        .pill-badge.role { background: #f4f6f5; color: #101f1a; border: 1px solid #e5e8e6; }
+        .pill-badge.ok { background: #ecfdf5; color: #185e48; border: 1px solid #a7f3d0; }
         .pill-badge.warn { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; }
         .pill-badge.danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-        .pill-badge.wl { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+        .pill-badge.wl { background: #ecfdf5; color: #0f766e; border: 1px solid #99f6e4; }
 
-        .hero-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); }
+        .hero-card { background: #ffffff; border: 1px solid #e5e8e6; border-radius: 8px; padding: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
         .hero-left { display: flex; align-items: flex-start; gap: 14px; min-width: 0; flex: 1; }
-        .hero-avatar { width: 48px; height: 48px; border-radius: 14px; background: #eff6ff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .hero-title { margin: 0; font-size: 20px; font-weight: 800; color: #0f172a; line-height: 1.25; }
-        .hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 12.5px; color: #475569; }
-        .hero-plan-box { padding: 12px 16px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; min-width: 210px; }
+        .hero-avatar { width: 48px; height: 48px; border-radius: 6px; background: #ecfdf5; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .hero-title { margin: 0; font-size: 20px; font-weight: 800; color: #101f1a; line-height: 1.25; }
+        .hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 12.5px; color: #52635d; }
+        .hero-plan-box { padding: 12px 16px; border-radius: 6px; background: #fbfbfa; border: 1px solid #e5e8e6; min-width: 210px; }
 
         .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
-        .settings-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 6px rgba(15,23,42,0.03); }
-        .card-head { padding: 16px 20px; border-bottom: 1px solid #f1f5f9; background: #f8fafc; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+        .settings-card { background: #ffffff; border: 1px solid #e5e8e6; border-radius: 8px; overflow: hidden; }
+        .card-head { padding: 16px 20px; border-bottom: 1px solid #e5e8e6; background: #fbfbfa; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
         .card-head-title { display: flex; align-items: flex-start; gap: 10px; }
-        .card-head-title h2 { margin: 0; font-size: 15px; font-weight: 800; color: #0f172a; }
-        .card-head-title p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
-        .preview-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: #eff6ff; color: #1e40af; font-size: 11.5px; font-weight: 700; border: 1px solid #bfdbfe; }
+        .card-head-title h2 { margin: 0; font-size: 15px; font-weight: 800; color: #101f1a; }
+        .card-head-title p { margin: 2px 0 0; font-size: 12px; color: #52635d; }
+        .preview-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; background: #ecfdf5; color: #185e48; font-size: 11.5px; font-weight: 700; border: 1px solid #a7f3d0; }
         .card-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
 
-        .seg-tabs { display: flex; gap: 6px; padding: 8px 16px 0; border-bottom: 1px solid #f1f5f9; background: #fff; }
-        .seg-btn { padding: 8px 12px; border: none; background: transparent; font-size: 12.5px; font-weight: 700; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; }
-        .seg-btn.active { color: #2563eb; border-bottom-color: #2563eb; }
+        .seg-tabs { display: flex; gap: 6px; padding: 8px 16px 0; border-bottom: 1px solid #e5e8e6; background: #fff; overflow-x: auto; }
+        .seg-btn { padding: 8px 12px; border: none; background: transparent; font-size: 12.5px; font-weight: 700; color: #52635d; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+        .seg-btn.active { color: #185e48; border-bottom-color: #185e48; }
 
         .plans-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-        .plan-tile { border: 1.5px solid #e2e8f0; background: #fff; border-radius: 12px; padding: 12px; cursor: pointer; transition: all 0.15s; }
-        .plan-tile.active { border-color: #2563eb; background: #eff6ff; }
-        .plan-tile.active.green { border-color: #059669; background: #ecfdf5; }
-        .plan-tile.active.purple { border-color: #7c3aed; background: #f5f3ff; }
-        .tile-top { font-size: 13px; font-weight: 800; color: #0f172a; }
-        .tile-price { font-size: 16px; font-weight: 900; color: #2563eb; margin-top: 4px; }
-        .tile-sub { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+        .plan-tile { border: 1.5px solid #e5e8e6; background: #fff; border-radius: 6px; padding: 12px; cursor: pointer; transition: all 0.15s; }
+        .plan-tile.active { border-color: #185e48; background: #ecfdf5; }
+        .plan-tile.active.green { border-color: #185e48; background: #ecfdf5; }
+        .plan-tile.active.purple { border-color: #0f766e; background: #f0fdfa; }
+        .tile-top { font-size: 13px; font-weight: 800; color: #101f1a; }
+        .tile-price { font-size: 16px; font-weight: 900; color: #185e48; margin-top: 4px; font-variant-numeric: tabular-nums; }
+        .tile-sub { font-size: 11.5px; color: #52635d; margin-top: 2px; }
 
         .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         .stack-gap { display: flex; flex-direction: column; gap: 12px; }
         .field-group { display: flex; flex-direction: column; gap: 5px; }
-        .field-group label { font-size: 12px; font-weight: 700; color: #334155; }
-        .field-group input { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 13px; color: #0f172a; outline: none; box-sizing: border-box; }
-        .field-group input:focus { border-color: #2563eb; }
+        .field-group label { font-size: 12px; font-weight: 700; color: #101f1a; }
+        .field-group input { width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid #dce2df; font-size: 13px; color: #101f1a; outline: none; box-sizing: border-box; }
+        .field-group input:focus { border-color: #185e48; }
 
         .shortcut-row { display: flex; flex-wrap: wrap; gap: 8px; }
-        .chip-btn { padding: 6px 11px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 700; color: #334155; cursor: pointer; }
-        .chip-btn.active { border-color: #2563eb; background: #eff6ff; color: #2563eb; }
+        .chip-btn { padding: 6px 11px; border-radius: 6px; border: 1px solid #dce2df; background: #fff; font-size: 12px; font-weight: 700; color: #101f1a; cursor: pointer; }
+        .chip-btn.active { border-color: #185e48; background: #ecfdf5; color: #185e48; }
 
-        .toggle-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; cursor: pointer; }
-        .toggle-box.on { background: #eef2ff; border-color: #818cf8; }
-        .upload-link { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: #4f46e5; cursor: pointer; }
-        .wl-preview { padding: 12px; border-radius: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; display: flex; align-items: center; gap: 12px; }
-        .error-banner { padding: 10px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 12.5px; font-weight: 600; }
+        .toggle-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 6px; background: #fbfbfa; border: 1px solid #e5e8e6; cursor: pointer; }
+        .toggle-box.on { background: #ecfdf5; border-color: #185e48; }
+        .upload-link { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: #185e48; cursor: pointer; }
+        .wl-preview { padding: 12px; border-radius: 6px; background: #fbfbfa; border: 1px dashed #cbd5e1; display: flex; align-items: center; gap: 12px; }
+        .error-banner { padding: 10px 12px; border-radius: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 12.5px; font-weight: 600; }
 
-        .cat-picker { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
-        .cat-search-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
-        .cat-search-bar input { border: none; outline: none; background: transparent; width: 100%; font-size: 12.5px; color: #0f172a; }
+        .cat-picker { border: 1px solid #e5e8e6; border-radius: 6px; overflow: hidden; }
+        .cat-search-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #e5e8e6; background: #fbfbfa; }
+        .cat-search-bar input { border: none; outline: none; background: transparent; width: 100%; font-size: 12.5px; color: #101f1a; }
         .cat-list { max-height: 220px; overflow-y: auto; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-        .cat-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 12px; cursor: pointer; background: #f8fafc; }
+        .cat-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; border-radius: 6px; border: 1px solid #e5e8e6; font-size: 12px; cursor: pointer; background: #fbfbfa; }
         .cat-item.checked { background: #fff; font-weight: 700; border-color: #a7f3d0; }
 
-        .control-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; flex-wrap: wrap; }
+        .control-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border-radius: 6px; border: 1px solid #e5e8e6; background: #fbfbfa; flex-wrap: wrap; }
         .control-row.danger-row { background: #fef2f2; border-color: #fecaca; }
-        .control-title { font-size: 13.5px; font-weight: 700; color: #0f172a; }
-        .control-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+        .control-title { font-size: 13.5px; font-weight: 700; color: #101f1a; }
+        .control-sub { font-size: 12px; color: #52635d; margin-top: 2px; }
 
         .card-actions { display: flex; justify-content: flex-end; padding-top: 4px; }
-        .btn-primary { display: inline-flex; align-items: center; gap: 7px; padding: 10px 18px; border-radius: 10px; border: none; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
-        .btn-primary.blue { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
-        .btn-primary.indigo { background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); }
-        .btn-primary.green { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
-        .btn-ctrl { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent; white-space: nowrap; }
-        .btn-ctrl.blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .btn-primary { display: inline-flex; align-items: center; gap: 7px; padding: 10px 18px; border-radius: 6px; border: none; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .btn-primary.blue { background: #185e48; }
+        .btn-primary.blue:hover { background: #134e3b; }
+        .btn-primary.indigo { background: #0f766e; }
+        .btn-primary.green { background: #185e48; }
+        .btn-ctrl { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent; white-space: nowrap; }
+        .btn-ctrl.blue { background: #ecfdf5; color: #185e48; border-color: #a7f3d0; }
         .btn-ctrl.amber { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
         .btn-ctrl.green { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
-        .btn-ctrl.red { background: #ef4444; color: #fff; }
+        .btn-ctrl.red { background: #dc2626; color: #fff; }
 
         @media (max-width: 960px) {
           .settings-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 600px) {
           .plans-grid, .two-col, .cat-list { grid-template-columns: 1fr; }
-          .hero-plan-box { width: 100%; }
+          .hero-plan-box { width: 100%; min-width: 0; }
+          .field-group input { font-size: 16px; }
         }
       `
       }} />

@@ -1,28 +1,28 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-    FileText,
-    Plus,
-    Save,
-    X,
-    Image as ImageIcon,
-    Loader2,
-    Trash2,
-    Edit3,
-    Sparkles,
-    CheckCircle2,
-    RefreshCw,
-    ExternalLink
-} from 'lucide-react'
+import FileText from '@icons-d2/react/icons/file-text-linear'
+import Plus from '@icons-d2/react/icons/add-circle-linear'
+import Save from '@icons-d2/react/icons/diskette-linear'
+import X from '@icons-d2/react/icons/close-circle-linear'
+import ImageIcon from '@icons-d2/react/icons/gallery-linear'
+import Loader2 from '@icons-d2/react/icons/refresh-linear'
+import Trash2 from '@icons-d2/react/icons/trash-bin-trash-linear'
+import Edit3 from '@icons-d2/react/icons/pen-new-square-linear'
+import Sparkles from '@icons-d2/react/icons/stars-minimalistic-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import ExternalLink from '@icons-d2/react/icons/square-forward-linear'
 import { getAdminApiBaseUrl, fetchAdminApi } from '@/app/lib/api'
 import RichTextEditor from '@/app/components/rich-text-editor'
+import { ConfirmDialog } from '@/app/components/confirm-dialog'
 
 export default function ManageBlogs() {
     const [isCreating, setIsCreating] = useState(false)
     const [isEditing, setIsEditing] = useState(false)
     const [editId, setEditId] = useState<number | null>(null)
     const [isLoading, setIsLoading] = useState(false)
+    const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null)
+    const [isDeletingBlog, setIsDeletingBlog] = useState(false)
     const [isGeneratingAiImage, setIsGeneratingAiImage] = useState(false)
     const [aiStatusMsg, setAiStatusMsg] = useState('')
     const [blogs, setBlogs] = useState<any[]>([])
@@ -220,11 +220,16 @@ export default function ManageBlogs() {
         }
     }
 
-    const handleDelete = async (id: number) => {
-        if (!confirm('Are you absolutely certain you want to delete this article?')) return
+    const handleDelete = (id: number) => {
+        setDeleteTargetId(id)
+    }
+
+    const executeDeleteBlog = async () => {
+        if (deleteTargetId === null) return
+        setIsDeletingBlog(true)
         try {
             const token = localStorage.getItem('admin_token')
-            const response = await fetchAdminApi(`/api/admin/blogs/${id}`, {
+            const response = await fetchAdminApi(`/api/admin/blogs/${deleteTargetId}`, {
                 method: 'DELETE',
                 headers: {
                     'Accept': 'application/json',
@@ -245,6 +250,9 @@ export default function ManageBlogs() {
             }
         } catch (error) {
             console.warn('Blog delete error:', error)
+        } finally {
+            setIsDeletingBlog(false)
+            setDeleteTargetId(null)
         }
     }
 
@@ -252,7 +260,7 @@ export default function ManageBlogs() {
         <div className="blog-container animate-fade-in">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
                 <div>
-                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em' }}>
+                    <h1 style={{ fontSize: 28, fontWeight: 700, color: '#101f1a', fontFamily: "'IBM Plex Sans', sans-serif", letterSpacing: '-0.02em' }}>
                         {isCreating ? (isEditing ? 'Edit Blog Article' : 'Create New Post') : 'Blog & Editorial Management'}
                     </h1>
                     <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>
@@ -326,7 +334,7 @@ export default function ManageBlogs() {
                             <div className="ai-image-header">
                                 <div>
                                     <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0 }}>
-                                        <ImageIcon size={15} color="#2563eb" />
+                                        <ImageIcon size={15} color="#185e48" />
                                         <span>Featured Blog Cover Image</span>
                                     </label>
                                     <p className="ai-hint">
@@ -550,6 +558,17 @@ export default function ManageBlogs() {
                 </>
             )}
 
+            <ConfirmDialog
+                open={deleteTargetId !== null}
+                title="Delete Blog Article"
+                message="Are you absolutely certain you want to permanently delete this article? This action cannot be undone."
+                confirmLabel="Delete Article"
+                variant="danger"
+                isBusy={isDeletingBlog}
+                onConfirm={executeDeleteBlog}
+                onCancel={() => !isDeletingBlog && setDeleteTargetId(null)}
+            />
+
             <style dangerouslySetInnerHTML={{
                 __html: `
         .blog-container { display: flex; flex-direction: column; }
@@ -559,7 +578,7 @@ export default function ManageBlogs() {
         .full-width { grid-column: 1 / -1; }
         .input-group label { font-size: 13px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; }
         .input-group input[type="text"], .input-group select, .input-group textarea { width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid #cbd5e1; outline: none; font-size: 15px; color: #0f172a; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
-        .input-group input:focus, .input-group select:focus, .input-group textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus { border-color: #185e48; box-shadow: 0 0 0 3px rgba(24, 94, 72, 0.12); }
         .input-group textarea { resize: vertical; }
 
         /* AI Image Generator Section */
@@ -588,20 +607,18 @@ export default function ManageBlogs() {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            background: #185e48;
             color: #ffffff;
             font-size: 13.5px;
             font-weight: 700;
             padding: 9px 18px;
-            border-radius: 8px;
+            border-radius: 6px;
             border: none;
             cursor: pointer;
             transition: all 0.2s;
-            box-shadow: 0 2px 8px rgba(37,99,235,0.25);
         }
         .btn-ai-generate:hover:not(:disabled) {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 14px rgba(37,99,235,0.35);
+            background: #134e3b;
         }
         .btn-ai-generate:disabled {
             opacity: 0.6;
@@ -611,12 +628,12 @@ export default function ManageBlogs() {
             display: flex;
             align-items: center;
             gap: 10px;
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
             padding: 10px 16px;
-            border-radius: 8px;
+            border-radius: 6px;
             font-size: 13px;
-            color: #1d4ed8;
+            color: #185e48;
             font-weight: 600;
         }
         .ai-preview-grid {
@@ -714,9 +731,9 @@ export default function ManageBlogs() {
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            background: #eff6ff;
-            color: #2563eb;
-            border: 1px solid #bfdbfe;
+            background: #ecfdf5;
+            color: #185e48;
+            border: 1px solid #a7f3d0;
             padding: 6px 12px;
             border-radius: 6px;
             font-size: 12.5px;
@@ -725,9 +742,9 @@ export default function ManageBlogs() {
             transition: all 0.15s;
         }
         .btn-action-edit:hover {
-            background: #2563eb;
+            background: #185e48;
             color: #ffffff;
-            border-color: #2563eb;
+            border-color: #185e48;
         }
         .btn-action-delete {
             background: transparent;
@@ -745,8 +762,8 @@ export default function ManageBlogs() {
 
         .form-actions { display: flex; justify-content: flex-end; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid #f1f5f9; }
         
-        .btn-primary { display: inline-flex; align-items: center; gap: 8px; background: #2563eb; color: #fff; padding: 10px 20px; border-radius: 10px; font-size: 14.5px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; box-shadow: 0 4px 12px rgba(37,99,235,0.2); }
-        .btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(37,99,235,0.3); }
+        .btn-primary { display: inline-flex; align-items: center; gap: 8px; background: #185e48; color: #fff; padding: 10px 20px; border-radius: 6px; font-size: 14.5px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+        .btn-primary:hover { background: #134e3b; }
         
         .btn-secondary { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #64748b; padding: 10px 20px; border-radius: 10px; font-size: 14.5px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; transition: all 0.2s; }
         .btn-secondary:hover { background: #f8fafc; color: #0f172a; border-color: #94a3b8; }

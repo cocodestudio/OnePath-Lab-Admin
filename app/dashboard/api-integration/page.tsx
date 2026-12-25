@@ -1,10 +1,17 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import {
-    Sliders, CheckCircle2, AlertTriangle, RefreshCw, Key, Shield,
-    ExternalLink, Copy, Check, Info, Lock, Zap, ArrowRight, ToggleLeft, ToggleRight
-} from 'lucide-react'
+import Sliders from '@icons-d2/react/icons/tuning-2-linear'
+import CheckCircle2 from '@icons-d2/react/icons/check-circle-linear'
+import AlertTriangle from '@icons-d2/react/icons/danger-triangle-linear'
+import RefreshCw from '@icons-d2/react/icons/refresh-linear'
+import Key from '@icons-d2/react/icons/key-minimalistic-linear'
+import Shield from '@icons-d2/react/icons/shield-check-linear'
+import ExternalLink from '@icons-d2/react/icons/square-forward-linear'
+import Copy from '@icons-d2/react/icons/copy-linear'
+import Check from '@icons-d2/react/icons/check-circle-linear'
+import Info from '@icons-d2/react/icons/info-circle-linear'
+import Zap from '@icons-d2/react/icons/bolt-linear'
 import { fetchAdminApi } from '@/app/lib/api'
 
 interface Credentials {
@@ -158,7 +165,7 @@ export default function ApiIntegrationPage() {
             {/* Page Header */}
             <div className="page-header" style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
                 <div>
-                    <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <h1 style={{ fontSize: 28, fontWeight: 700, color: '#101f1a', fontFamily: "'IBM Plex Sans', sans-serif", letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 10 }}>
                         <Sliders size={28} color="#2563eb" /> API &amp; Payment Gateway Integration
                     </h1>
                     <p style={{ color: '#64748b', fontSize: 15, marginTop: 4 }}>
@@ -380,12 +387,12 @@ export default function ApiIntegrationPage() {
                                 </div>
                             </div>
 
-                            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 14px', fontSize: 12, color: '#64748b' }}>
-                                <div style={{ fontWeight: 600, color: '#334155', marginBottom: 4 }}>PayU Test Endpoint:</div>
-                                <code style={{ color: '#2563eb', fontSize: 12 }}>https://test.payu.in/_payment</code>
+                            <div style={{ background: '#fbfbfa', border: '1px solid #e5e8e6', borderRadius: 6, padding: '10px 14px', fontSize: 12, color: '#52635d' }}>
+                                <div style={{ fontWeight: 600, color: '#101f1a', marginBottom: 4 }}>PayU Test Endpoint:</div>
+                                <code style={{ color: '#185e48', fontSize: 12 }}>https://test.payu.in/_payment</code>
                             </div>
 
-                            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '10px 14px', fontSize: 12, color: '#1e40af' }}>
+                            <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 6, padding: '10px 14px', fontSize: 12, color: '#185e48' }}>
                                 <strong>Sandbox Test Card Guide:</strong><br />
                                 &bull; Card: <code style={{ fontWeight: 700 }}>4012 0010 3714 1112</code><br />
                                 &bull; Expiry: <code style={{ fontWeight: 700 }}>05/28</code> &bull; CVV: <code style={{ fontWeight: 700 }}>123</code> &bull; OTP: <code style={{ fontWeight: 700 }}>123456</code>
@@ -457,7 +464,7 @@ export default function ApiIntegrationPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowLiveSalt(!showLiveSalt)}
-                                        style={{ border: 'none', background: 'transparent', color: '#2563eb', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                                        style={{ border: 'none', background: 'transparent', color: '#185e48', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
                                     >
                                         {showLiveSalt ? 'Hide Salt' : 'Show Salt'}
                                     </button>
@@ -502,10 +509,10 @@ export default function ApiIntegrationPage() {
                         type="submit"
                         disabled={saving}
                         style={{
-                            padding: '12px 28px',
-                            borderRadius: 10,
+                            padding: '12px 24px',
+                            borderRadius: 6,
                             border: 'none',
-                            background: '#2563eb',
+                            background: '#185e48',
                             color: '#ffffff',
                             fontWeight: 700,
                             fontSize: 14,
@@ -513,7 +520,6 @@ export default function ApiIntegrationPage() {
                             display: 'flex',
                             alignItems: 'center',
                             gap: 8,
-                            boxShadow: '0 4px 12px rgba(37,99,235,0.25)',
                             opacity: saving ? 0.7 : 1
                         }}
                     >

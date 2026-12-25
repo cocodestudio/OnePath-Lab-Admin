@@ -2,20 +2,18 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import {
-  CheckCircle,
-  Search,
-  Building,
-  Building2,
-  Users,
-  Mail,
-  Phone,
-  Calendar,
-  SlidersHorizontal,
-  Sparkles,
-  Settings,
-  ArrowRight,
-} from 'lucide-react'
+import CheckCircle from '@icons-d2/react/icons/check-circle-linear'
+import Search from '@icons-d2/react/icons/magnifier-linear'
+import Building from '@icons-d2/react/icons/buildings-linear'
+import Building2 from '@icons-d2/react/icons/buildings-2-linear'
+import Users from '@icons-d2/react/icons/users-group-rounded-linear'
+import Mail from '@icons-d2/react/icons/letter-linear'
+import Phone from '@icons-d2/react/icons/phone-linear'
+import Calendar from '@icons-d2/react/icons/calendar-linear'
+import SlidersHorizontal from '@icons-d2/react/icons/tuning-2-linear'
+import Sparkles from '@icons-d2/react/icons/stars-minimalistic-linear'
+import Settings from '@icons-d2/react/icons/settings-linear'
+import ArrowRight from '@icons-d2/react/icons/arrow-right-linear'
 import { getAdminApiBaseUrl } from '@/app/lib/api'
 import {
   formatLabDate,
@@ -127,15 +125,15 @@ export default function ApprovedLabs() {
   const paginatedLabs = filteredLabs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
 
   const renderRoleAvatar = (isSuspended: boolean) => {
-    const bg = isSuspended ? '#fef2f2' : activeTab === 'b2b' ? '#f5f3ff' : activeTab === 'cc' ? '#ecfdf5' : '#eff6ff'
+    const bg = isSuspended ? '#fef2f2' : activeTab === 'b2b' ? '#f5f3ff' : activeTab === 'cc' ? '#ecfdf5' : '#ecfdf5'
     return (
       <div className="lab-avatar-square" style={{ background: bg }}>
         {activeTab === 'b2b' ? (
-          <Building2 size={18} color={isSuspended ? '#ef4444' : '#7c3aed'} />
+          <Building2 size={18} color={isSuspended ? '#dc2626' : '#6d28d9'} />
         ) : activeTab === 'cc' ? (
-          <Users size={18} color={isSuspended ? '#ef4444' : '#059669'} />
+          <Users size={18} color={isSuspended ? '#dc2626' : '#0f766e'} />
         ) : (
-          <Building size={18} color={isSuspended ? '#ef4444' : '#3b82f6'} />
+          <Building size={18} color={isSuspended ? '#dc2626' : '#185e48'} />
         )}
       </div>
     )
@@ -518,19 +516,19 @@ export default function ApprovedLabs() {
         .local-search { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cbd5e1; padding: 10px 14px; border-radius: 12px; width: 100%; box-sizing: border-box; }
         .local-search input { border: none; outline: none; width: 100%; font-size: 14px; color: #1e293b; background: transparent; }
 
-        .portal-tabs-bar { display: flex; align-items: center; gap: 6px; background: #ffffff; padding: 6px; border-radius: 14px; border: 1px solid #e2e8f0; width: fit-content; max-width: 100%; overflow-x: auto; }
-        .portal-tab-btn { display: flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; border: none; background: transparent; color: #64748b; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; }
-        .portal-tab-btn:hover { color: #1e293b; background: #f8fafc; }
-        .portal-tab-btn.active { background: #eff6ff; color: #2563eb; font-weight: 700; box-shadow: 0 1px 3px rgba(37, 99, 235, 0.12); }
-        .tab-count-pill { padding: 2px 7px; border-radius: 20px; font-size: 11px; font-weight: 700; background: #f1f5f9; color: #475569; }
-        .portal-tab-btn.active .tab-count-pill { background: #2563eb; color: #ffffff; }
+        .portal-tabs-bar { display: flex; align-items: center; gap: 6px; background: #ffffff; padding: 6px; border-radius: 8px; border: 1px solid #e5e8e6; width: fit-content; max-width: 100%; overflow-x: auto; }
+        .portal-tab-btn { display: flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 6px; border: none; background: transparent; color: #52635d; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
+        .portal-tab-btn:hover { color: #101f1a; background: #f4f6f5; }
+        .portal-tab-btn.active { background: #ecfdf5; color: #185e48; font-weight: 700; }
+        .tab-count-pill { padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: #f4f6f5; color: #52635d; font-variant-numeric: tabular-nums; }
+        .portal-tab-btn.active .tab-count-pill { background: #185e48; color: #ffffff; }
 
-        .table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 10px -2px rgba(15,23,42,0.04); overflow: hidden; width: 100%; }
+        .table-card { background: #ffffff; border: 1px solid #e5e8e6; border-radius: 8px; overflow: hidden; width: 100%; }
         .desktop-table-wrap { width: 100%; overflow-x: auto; }
         .custom-table { width: 100%; border-collapse: collapse; text-align: left; }
-        .custom-table th { background: #f8fafc; padding: 12px 16px; font-size: 11.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+        .custom-table th { background: #fbfbfa; padding: 12px 16px; font-size: 11.5px; font-weight: 700; color: #52635d; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e5e8e6; white-space: nowrap; }
         .custom-table td { padding: 13px 16px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-        .hover-row:hover { background: #f8fafc; }
+        .hover-row:hover { background: #fbfbfa; }
 
         .lab-cell { display: flex; align-items: center; gap: 11px; }
         .lab-avatar-square { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -564,10 +562,10 @@ export default function ApprovedLabs() {
           justify-content: center;
           gap: 6px;
           padding: 8px 14px;
-          border-radius: 10px;
-          background: #eff6ff;
-          color: #1d4ed8;
-          border: 1px solid #bfdbfe;
+          border-radius: 6px;
+          background: #ecfdf5;
+          color: #185e48;
+          border: 1px solid #a7f3d0;
           font-size: 12.5px;
           font-weight: 700;
           text-decoration: none;
@@ -575,31 +573,29 @@ export default function ApprovedLabs() {
           transition: all 0.15s ease;
         }
         .btn-view-setting:hover {
-          background: #2563eb;
+          background: #185e48;
           color: #ffffff;
-          border-color: #2563eb;
-          box-shadow: 0 3px 8px rgba(37, 99, 235, 0.22);
+          border-color: #185e48;
         }
 
         .mobile-cards-wrap { display: none; padding: 12px; flex-direction: column; gap: 12px; }
-        .mobile-lab-card { border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; background: #fff; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 1px 3px rgba(15,23,42,0.03); }
+        .mobile-lab-card { border: 1px solid #e5e8e6; border-radius: 8px; padding: 14px; background: #fff; display: flex; flex-direction: column; gap: 12px; }
         .mobile-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-        .mobile-card-details { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #f1f5f9; }
+        .mobile-card-details { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 6px; background: #fbfbfa; border: 1px solid #e5e8e6; }
         .mobile-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 2px; }
 
-        .skeleton-shimmer { background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
-        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .skeleton-shimmer { background: #eef1ef; }
 
-        .pagination-container { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-top: 1px solid #e2e8f0; background: #f8fafc; flex-wrap: wrap; gap: 12px; font-size: 13px; color: #64748b; }
-        .pagination-info strong { color: #0f172a; }
+        .pagination-container { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-top: 1px solid #e5e8e6; background: #fbfbfa; flex-wrap: wrap; gap: 12px; font-size: 13px; color: #52635d; }
+        .pagination-info strong { color: #101f1a; }
         .pagination-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
         .pagination-size { display: flex; align-items: center; gap: 8px; }
-        .pagination-select { padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13px; font-weight: 600; outline: none; cursor: pointer; }
+        .pagination-select { padding: 4px 8px; border-radius: 6px; border: 1px solid #dce2df; background: #fff; color: #101f1a; font-size: 13px; font-weight: 600; outline: none; cursor: pointer; }
         .pagination-buttons { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-        .btn-page { padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; color: #334155; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+        .btn-page { padding: 6px 12px; border-radius: 6px; border: 1px solid #e5e8e6; background: #fff; color: #101f1a; font-size: 12.5px; font-weight: 600; cursor: pointer; }
         .btn-page:disabled { opacity: 0.45; cursor: not-allowed; }
-        .btn-page-number { min-width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #475569; font-size: 13px; font-weight: 600; cursor: pointer; }
-        .btn-page-number.active { background: #2563eb; color: #ffffff; font-weight: 700; }
+        .btn-page-number { min-width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #52635d; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .btn-page-number.active { background: #185e48; color: #ffffff; font-weight: 700; }
         .pagination-ellipsis { padding: 0 4px; color: #94a3b8; }
 
         @media (max-width: 960px) {
