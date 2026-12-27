@@ -14,8 +14,8 @@ import Bell from '@icons-d2/react/icons/bell-linear'
 import Search from '@icons-d2/react/icons/magnifier-linear'
 import FileText from '@icons-d2/react/icons/file-text-linear'
 import Receipt from '@icons-d2/react/icons/bill-list-linear'
-import Building2 from '@icons-d2/react/icons/buildings-2-linear'
 import Sliders from '@icons-d2/react/icons/tuning-2-linear'
+import FlaskConical from '@icons-d2/react/vadivam/icons/flask-conical'
 
 import { AdminScroller } from '../components/admin-scroller'
 
@@ -23,7 +23,7 @@ const sidebarLinks = [
     { name: 'Overview', href: '/dashboard', icon: <LayoutDashboard size={18} /> },
     { name: 'Pending Approvals', href: '/dashboard/pending', icon: <Hourglass size={18} /> },
     { name: 'Approved Labs', href: '/dashboard/approved', icon: <CheckCircle size={18} /> },
-    { name: 'B2B Analytics', href: '/dashboard/b2b', icon: <Building2 size={18} /> },
+    { name: 'Test Catalog', href: '/dashboard/test-catalog', icon: <FlaskConical size={18} /> },
     { name: 'GST Invoices', href: '/dashboard/invoices', icon: <Receipt size={18} /> },
     { name: 'Manage Blogs', href: '/dashboard/blogs', icon: <FileText size={18} /> },
     { name: 'Support Tickets', href: '/dashboard/support', icon: <LifeBuoy size={18} /> },

@@ -141,7 +141,10 @@ export function LabCatalogModal({ lab, onClose, onSaved }: LabCatalogModalProps)
       })
       const data = await res.json()
       if (res.ok && data.status === 'success') {
-        alert(data.message || 'Lab test departments updated!')
+        const syncedMsg = Number(data.synced_count || 0) > 0
+          ? ` ${data.synced_count} missing tests were automatically synced to the lab.`
+          : ' Lab test catalog is automatically up to date.'
+        alert((data.message || 'Lab test departments updated!') + syncedMsg)
         onSaved({
           lab_id: data.lab_id || String(lab.lab_id || lab.lab?.id),
           catalog_profile: data.catalog_profile,
@@ -370,7 +373,7 @@ export function LabCatalogModal({ lab, onClose, onSaved }: LabCatalogModalProps)
           </div>
 
           <p style={{ margin: 0, fontSize: '11.5px', color: '#64748b', lineHeight: 1.4 }}>
-            Existing patient bills & historical reports remain 100% intact. Updating scope immediately refreshes test pickers, rate lists, and catalogs for this lab and its B2B / Collection Centers.
+            Existing patient bills & historical reports remain 100% intact. Newly assigned departments and any missing standard tests are automatically synced to this lab without requiring manual sync clicks.
           </p>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px' }}>

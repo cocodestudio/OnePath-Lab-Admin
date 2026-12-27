@@ -16,7 +16,7 @@ export function AdminScroller({ children }: { children: React.ReactNode }) {
 
   return (
     <main ref={wrapperRef} className="page-wrapper">
-      <div style={{ minHeight: "100%" }}>
+      <div style={{ minHeight: "100%", width: "100%", maxWidth: "100%", minWidth: 0 }}>
         {children}
       </div>
     </main>

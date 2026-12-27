@@ -395,7 +395,10 @@ export default function ApprovedLabSettingsPage() {
             }
           : prev.lab,
       }))
-      alert('Visible test departments updated successfully!')
+      const syncedInfo = Number(data.synced_count || 0) > 0
+        ? ` (${data.synced_count} missing tests auto-synced to lab catalog)`
+        : ' (Catalog auto-synced)'
+      alert(`Visible test departments updated successfully!${syncedInfo}`)
     } catch {
       alert('Network error updating catalog scope.')
     } finally {
