@@ -423,9 +423,9 @@ export default function AdminTestCatalogPage() {
               aria-label="Rows per page"
               className="w-full h-10 px-3 rounded-lg border border-[#e5e8e6] bg-[#fbfbfa] text-sm sm:text-xs font-semibold text-[#101f1a] focus:outline-none focus:border-[#185e48]"
             >
-              {[15, 25, 50, 100].map((size) => (
+              {[15, 25, 50, 100, 250, 500, 3000].map((size) => (
                 <option key={size} value={size}>
-                  {size} / page
+                  {size >= 3000 ? 'All Tests' : `${size} / page`}
                 </option>
               ))}
             </select>
