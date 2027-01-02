@@ -237,10 +237,12 @@ export function isGenuineCustomEditorTest(test: any): boolean {
   const category = String(test.category || '').trim().toLowerCase();
   const fieldType = test.fieldType || test.field_type;
   const customLayout = test.customLayout || test.custom_layout;
+  const subs = Array.isArray(test.subTests) ? test.subTests : Array.isArray(test.sub_tests) ? test.sub_tests : [];
+  const isStructuredMulti = fieldType === 'Multiple Field' || subs.length > 0;
   if (fieldType === 'Custom Editor' && customLayout && String(customLayout).trim().length > 0 && customLayout !== '<p></p>') {
     return true;
   }
-  if (name.includes('culture')) return true;
+  if (name.includes('culture')) return !isStructuredMulti;
   if (name.includes('widal') && (name.includes('slide') || fieldType === 'Custom Editor')) return true;
   if (category.includes('histopath') || category.includes('cytopath') || name.includes('biopsy') || name.includes('fnac')) return true;
   return fieldType === 'Custom Editor';
